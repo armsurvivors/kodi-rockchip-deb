@@ -142,7 +142,7 @@ ENV FLAVOR="v4l2requests" \
     FFMPEG_BRANCH="${FFMPEG_BRANCH:-n9.0.2}" \
     FFMPEG_ID="${FFMPEG_ID:-902v4l2requests}" \
     FFMPEG_DECODERS="h264 hevc vp9 av1 libdav1d h264_v4l2m2m hevc_v4l2m2m vp9_v4l2m2m" \
-    KODI_PATCH_SETS="common drmprime-filter mediatek"
+    KODI_PATCH_SETS="common drmprime-filter mediatek rockchip"
 
 # Lets ensure the libc/linux headers are recent enough for the stateless decoders we need, otherwise bail out fast.
 # Every check runs (so the log shows the full picture); the build aborts afterwards if any of them failed.

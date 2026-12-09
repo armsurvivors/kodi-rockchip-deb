@@ -1,0 +1,223 @@
+From 76dcefd9583dad05e3171b866f2a8b84ec095172 Mon Sep 17 00:00:00 2001
+From: RK3318 Developer <rk3318@localhost>
+Date: Wed, 9 Dec 2026 01:03:40 +0100
+Subject: [PATCH] DRM PRIME: experimental YUV420P to NV12 conversion for
+ software decoded frames
+
+---
+ .../DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp | 157 +++++++++++++++++-
+ .../DVDCodecs/Video/DVDVideoCodecDRMPRIME.h   |   3 +
+ 2 files changed, 155 insertions(+), 5 deletions(-)
+
+diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
+index 0fa960a..f869ccb 100644
+--- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
++++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
+@@ -8,6 +8,10 @@
+ 
+ #include "DVDVideoCodecDRMPRIME.h"
+ 
++#include <cstdlib>
++#include <cstring>
++#include <cstddef>
++
+ #include "ServiceBroker.h"
+ #include "cores/VideoPlayer/Buffers/VideoBufferDMA.h"
+ #include "cores/VideoPlayer/Buffers/VideoBufferDRMPRIME.h"
+@@ -615,6 +619,138 @@ bool CDVDVideoCodecDRMPRIME::DownloadToDMA(AVPixelFormat format)
+   return true;
+ }
+ 
++
++/*
++ * Experimental software YUV420P to NV12 conversion.
++ * Keep decoder reference frames unchanged and allocate
++ * a separate DMA buffer for direct DRM scanout.
++ */
++CVideoBufferDMA* CDVDVideoCodecDRMPRIME::ConvertToNV12()
++{
++  const char* enabled = std::getenv("KODI_DRMPRIME_SW_NV12");
++
++  if (!enabled || std::strcmp(enabled, "1") != 0)
++    return nullptr;
++
++  if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
++          CSettings::SETTING_VIDEOPLAYER_USEPRIMERENDERER) != 0)
++    return nullptr;
++
++  if (m_pFrame->format != AV_PIX_FMT_YUV420P ||
++      (m_pFrame->flags & AV_FRAME_FLAG_INTERLACED))
++    return nullptr;
++
++  const int width = m_pFrame->width;
++  const int height = m_pFrame->height;
++
++  if (width <= 0 || height <= 0 ||
++      width > 8192 || height > 8192 ||
++      (width & 1) || (height & 1))
++    return nullptr;
++
++  if (!m_pFrame->data[0] ||
++      !m_pFrame->data[1] ||
++      !m_pFrame->data[2])
++    return nullptr;
++
++  if (m_pFrame->linesize[0] < width ||
++      m_pFrame->linesize[1] < width / 2 ||
++      m_pFrame->linesize[2] < width / 2)
++    return nullptr;
++
++  const int stride = (width + 63) & ~63;
++
++  const int size = av_image_get_buffer_size(
++      AV_PIX_FMT_NV12, stride, height, 1);
++
++  if (size <= 0)
++    return nullptr;
++
++  if (!m_nv12VideoBufferPool ||
++      !m_nv12VideoBufferPool->IsCompatible(
++          AV_PIX_FMT_NV12, size))
++  {
++    m_nv12VideoBufferPool =
++        std::make_shared<CVideoBufferPoolDMA>();
++
++    m_nv12VideoBufferPool->Configure(
++        AV_PIX_FMT_NV12, size);
++
++    CLog::Log(LOGINFO,
++              "DRMPRIME SW NV12: {}x{}, stride={}, size={}",
++              width, height, stride, size);
++  }
++
++  if (!m_nv12VideoBufferPool->IsConfigured())
++    return nullptr;
++
++  CVideoBufferDMA* buffer = m_nv12VideoBufferPool->Get();
++
++  if (!buffer)
++    return nullptr;
++
++  uint8_t* dstY = buffer->GetMemPtr();
++
++  if (!dstY)
++  {
++    buffer->Release();
++    return nullptr;
++  }
++
++  uint8_t* dstUV = dstY + stride * height;
++
++  buffer->SyncStart();
++
++  // Initialize padding as well as visible pixels.
++  std::memset(dstY, 0, stride * height);
++  std::memset(dstUV, 128, stride * (height / 2));
++
++  // Copy the luma plane.
++  for (int y = 0; y < height; ++y)
++  {
++    std::memcpy(
++        dstY + y * stride,
++        m_pFrame->data[0] +
++            y * m_pFrame->linesize[0],
++        width);
++  }
++
++  // Interleave U and V into the NV12 chroma plane.
++  for (int y = 0; y < height / 2; ++y)
++  {
++    const uint8_t* srcU =
++        m_pFrame->data[1] +
++        y * m_pFrame->linesize[1];
++
++    const uint8_t* srcV =
++        m_pFrame->data[2] +
++        y * m_pFrame->linesize[2];
++
++    uint8_t* dst = dstUV + y * stride;
++
++    for (int x = 0; x < width / 2; ++x)
++    {
++      dst[2 * x] = srcU[x];
++      dst[2 * x + 1] = srcV[x];
++    }
++  }
++
++  int strides[YuvImage::MAX_PLANES] = {};
++  int offsets[YuvImage::MAX_PLANES] = {};
++
++  strides[0] = stride;
++  strides[1] = stride;
++  offsets[0] = 0;
++  offsets[1] = stride * height;
++
++  buffer->SetDimensions(
++      width, height, strides, offsets);
++
++  buffer->SyncEnd();
++
++  return buffer;
++}
++
+ bool CDVDVideoCodecDRMPRIME::SetPictureParams(VideoPicture* pVideoPicture)
+ {
+   pVideoPicture->iWidth = m_pFrame->width;
+@@ -744,12 +880,23 @@ bool CDVDVideoCodecDRMPRIME::SetPictureParams(VideoPicture* pVideoPicture)
+   else if (m_pFrame->opaque)
+   {
+     CVideoBufferDMA* buffer = static_cast<CVideoBufferDMA*>(m_pFrame->opaque);
+-    buffer->SetPictureParams(*pVideoPicture);
+-    buffer->Acquire();
+-    buffer->SyncEnd();
+-    buffer->SetDimensions(m_pFrame->width, m_pFrame->height);
+ 
+-    pVideoPicture->videoBuffer = buffer;
++    if (CVideoBufferDMA* nv12 = ConvertToNV12())
++    {
++      nv12->SetPictureParams(*pVideoPicture);
++      buffer->SyncEnd();
++      pVideoPicture->videoBuffer = nv12;
++    }
++    else
++    {
++      buffer->SetPictureParams(*pVideoPicture);
++      buffer->Acquire();
++      buffer->SyncEnd();
++      buffer->SetDimensions(m_pFrame->width, m_pFrame->height);
++
++      pVideoPicture->videoBuffer = buffer;
++    }
++
+     av_frame_unref(m_pFrame);
+   }
+ 
+diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
+index 02e7518..349615e 100644
+--- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
++++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
+@@ -20,6 +20,7 @@ extern "C"
+ #include <libavfilter/avfilter.h>
+ }
+ 
++class CVideoBufferDMA;
+ class CVideoBufferPoolDMA;
+ class CVideoBufferPoolDRMPRIMEFFmpeg;
+ 
+@@ -45,6 +46,7 @@ protected:
+   void Drain();
+   bool SetPictureParams(VideoPicture* pVideoPicture);
+   bool DownloadToDMA(AVPixelFormat format);
++  CVideoBufferDMA* ConvertToNV12();
+   void UpdateProcessInfo(struct AVCodecContext* avctx, const enum AVPixelFormat fmt);
+   CDVDVideoCodec::VCReturn ProcessFilterIn();
+   CDVDVideoCodec::VCReturn ProcessFilterOut();
+@@ -73,4 +75,5 @@ protected:
+   AVFilterContext* m_pFilterOut = nullptr;
+   std::shared_ptr<CVideoBufferPoolDRMPRIMEFFmpeg> m_hwVideoBufferPool;
+   std::shared_ptr<CVideoBufferPoolDMA> m_swVideoBufferPool;
++  std::shared_ptr<CVideoBufferPoolDMA> m_nv12VideoBufferPool;
+ };
+-- 
+2.53.0
+
