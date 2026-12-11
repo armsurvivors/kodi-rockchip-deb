@@ -267,9 +267,21 @@ SET_RUNPATH
 
 ### ------- packaging
 
-# Drop headers for now. We don't need them in the final package.
+# Slim /usr/local before packaging; nothing is built after this point. Applies to both .debs.
+# - build-only files: headers, pkg-config, man pages, static libs (FFmpeg is linked statically into Kodi: ~260 MiB of .a)
+# - strip debug info from all ELFs (kodi-gbm 160 -> 71 MiB); --strip-debug keeps the symbol table for crashlog backtraces.
+#   debian/rules has nostrip, so dh_strip/dh_dwz/dbgsym stay out of it.
+RUN <<-SLIM_USR_LOCAL
+set -e
+du -sh /usr/local
+rm -rf /usr/local/include /usr/local/lib/pkgconfig /usr/local/share/man
+find /usr/local -type f \( -name '*.a' -o -name '*.la' \) -print -delete
+find /usr/local -type f -exec sh -c 'for f; do case "$(file -b "$f")" in ELF*"not stripped"*) echo "strip: $f"; strip --strip-debug "$f" ;; esac; done' _ {} +
+du -sh /usr/local
+SLIM_USR_LOCAL
+
 WORKDIR /pkg/src/usr
-RUN rm -rf /usr/local/include && cp -pr /usr/local /pkg/src/usr/
+RUN cp -pr /usr/local /pkg/src/usr/
 
 # ffmpeg/ffprobe go to their own package (ffmpeg-kodi-rockchip-gbm); Kodi links FFmpeg statically and doesn't need them.
 # That package carries private copies of the /usr/local libs they link, in its own dir with a matching RUNPATH, so it
