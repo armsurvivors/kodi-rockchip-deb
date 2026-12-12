@@ -9,7 +9,7 @@ ARG FLAVOR="rkmpp"
 # Empty: each flavor stage picks its own default.
 ARG FFMPEG_BRANCH=""
 ARG FFMPEG_ID=""
-ARG DAV1D_BRANCH="1.5.4"
+ARG DAV1D_BRANCH="1.5.5"
 # Kodi 22.x "Piers" release branch; master is already 23.x
 ARG KODI_BRANCH="Piers"
 
