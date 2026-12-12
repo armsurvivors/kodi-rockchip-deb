@@ -41,7 +41,7 @@ jobs:
           - { id: 'resolute', image: 'ubuntu:resolute' }
         ffmpeg:
           - { branch: '8.1', id: '81rkmpp', flavor: 'rkmpp', extraTag: 'rkmpp' }
-          - { branch: 'n9.0.2', id: '902v4l2requests', flavor: 'v4l2requests', extraTag: 'v4l2requests' }
+          - { branch: 'n9.0.3', id: '903v4l2requests', flavor: 'v4l2requests', extraTag: 'v4l2requests' }
         dav1d:
           - { branch: '1.5.4', id: '154' }
     steps:

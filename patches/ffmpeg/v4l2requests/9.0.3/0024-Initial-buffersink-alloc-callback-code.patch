@@ -11,7 +11,7 @@ Subject: [PATCH 24/50] Initial buffersink alloc callback code
  2 files changed, 33 insertions(+), 1 deletion(-)
 
 diff --git a/libavfilter/buffersink.c b/libavfilter/buffersink.c
-index e829007557..7c22944fa8 100644
+index dcbaccaf5b..ef230b1f6c 100644
 --- a/libavfilter/buffersink.c
 +++ b/libavfilter/buffersink.c
 @@ -69,6 +69,11 @@ typedef struct BufferSinkContext {
@@ -71,8 +71,8 @@ index e829007557..7c22944fa8 100644
 -    FILTER_INPUTS(ff_video_default_filterpad),
 +    FILTER_INPUTS(avfilter_vsink_buffer_inputs),
      FILTER_QUERY_FUNC2(vsink_query_formats),
+     .flags_internal = FF_FILTER_FLAG_DYNAMIC_FRAME_PARAMS,
  };
- 
 diff --git a/libavfilter/buffersink.h b/libavfilter/buffersink.h
 index 4e658a9795..027abc7483 100644
 --- a/libavfilter/buffersink.h

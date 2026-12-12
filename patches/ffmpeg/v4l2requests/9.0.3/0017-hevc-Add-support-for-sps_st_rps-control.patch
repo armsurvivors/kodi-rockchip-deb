@@ -26,7 +26,7 @@ Signed-off-by: Diederik de Haas <diederik@cknow-tech.com>
  4 files changed, 131 insertions(+), 14 deletions(-)
 
 diff --git a/libavcodec/hevc/ps.c b/libavcodec/hevc/ps.c
-index c303ae4c13..8d77777497 100644
+index 3341458379..09bea9f225 100644
 --- a/libavcodec/hevc/ps.c
 +++ b/libavcodec/hevc/ps.c
 @@ -118,8 +118,15 @@ int ff_hevc_decode_short_term_rps(GetBitContext *gb, AVCodecContext *avctx,
@@ -311,7 +311,7 @@ index 26cba2c75f..56694ccc5f 100644
      control[0].value = ctx->decode_mode;
      control[1].value = ctx->start_code;
 diff --git a/libavcodec/vulkan_hevc.c b/libavcodec/vulkan_hevc.c
-index 9110128d85..8f76989b72 100644
+index ddf8025f55..3cf47ff9be 100644
 --- a/libavcodec/vulkan_hevc.c
 +++ b/libavcodec/vulkan_hevc.c
 @@ -342,7 +342,7 @@ static void set_sps(const HEVCSPS *sps, int sps_idx,

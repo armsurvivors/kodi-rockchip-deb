@@ -35,7 +35,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavutil/hwcontext_v4l2request_internal.h
 
 diff --git a/configure b/configure
-index 374bd5c151..efc018d3b8 100755
+index 03b3c4d6d1..379f5f54cc 100755
 --- a/configure
 +++ b/configure
 @@ -364,6 +364,7 @@ External library support:
@@ -104,7 +104,7 @@ index 394812260e..573a2b4c89 100644
  SKIPHEADERS-$(CONFIG_VIDEOTOOLBOX)     += hwcontext_videotoolbox.h
  SKIPHEADERS-$(CONFIG_VDPAU)            += hwcontext_vdpau.h
 diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
-index 83bd7457e8..7f93d90c8e 100644
+index c9e7d99f1d..0e0da45fb6 100644
 --- a/libavutil/hwcontext.c
 +++ b/libavutil/hwcontext.c
 @@ -71,6 +71,9 @@ static const HWContextType * const hw_table[] = {

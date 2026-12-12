@@ -23,7 +23,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavcodec/v4l2_request_vp9.c
 
 diff --git a/configure b/configure
-index f46e70a97a..c38d5121a3 100755
+index e599979084..afa803d36e 100755
 --- a/configure
 +++ b/configure
 @@ -3552,6 +3552,8 @@ vp9_dxva2_hwaccel_deps="dxva2 DXVA_PicParams_VP9"
@@ -604,10 +604,10 @@ index 0000000000..e93937daf2
 +    .caps_internal      = HWACCEL_CAP_ASYNC_SAFE,
 +};
 diff --git a/libavcodec/vp9.c b/libavcodec/vp9.c
-index 50a498424d..5806893825 100644
+index 7b3fa58ef1..a927409be6 100644
 --- a/libavcodec/vp9.c
 +++ b/libavcodec/vp9.c
-@@ -168,6 +168,7 @@ static int update_size(AVCodecContext *avctx, int w, int h)
+@@ -173,6 +173,7 @@ static int update_size(AVCodecContext *avctx, int w, int h)
                       CONFIG_VP9_D3D11VA_HWACCEL * 2 + \
                       CONFIG_VP9_D3D12VA_HWACCEL + \
                       CONFIG_VP9_NVDEC_HWACCEL + \
@@ -615,7 +615,7 @@ index 50a498424d..5806893825 100644
                       CONFIG_VP9_VAAPI_HWACCEL + \
                       CONFIG_VP9_VDPAU_HWACCEL + \
                       CONFIG_VP9_VIDEOTOOLBOX_HWACCEL + \
-@@ -213,6 +214,9 @@ static int update_size(AVCodecContext *avctx, int w, int h)
+@@ -218,6 +219,9 @@ static int update_size(AVCodecContext *avctx, int w, int h)
  #endif
  #if CONFIG_VP9_VULKAN_HWACCEL
              *fmtp++ = AV_PIX_FMT_VULKAN;
@@ -625,7 +625,7 @@ index 50a498424d..5806893825 100644
  #endif
              break;
          case AV_PIX_FMT_YUV420P12:
-@@ -1959,6 +1963,9 @@ const FFCodec ff_vp9_decoder = {
+@@ -1968,6 +1972,9 @@ const FFCodec ff_vp9_decoder = {
  #endif
  #if CONFIG_VP9_VULKAN_HWACCEL
                                 HWACCEL_VULKAN(vp9),

@@ -21,7 +21,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavcodec/v4l2_request_mpeg2.c
 
 diff --git a/configure b/configure
-index 00cd25839d..807433b598 100755
+index 5bcbe15919..53c10a31bc 100755
 --- a/configure
 +++ b/configure
 @@ -364,7 +364,7 @@ External library support:
@@ -91,7 +91,7 @@ index 4f8da46c13..98170a30d0 100644
  extern const struct FFHWAccel ff_mpeg2_vdpau_hwaccel;
  extern const struct FFHWAccel ff_mpeg2_videotoolbox_hwaccel;
 diff --git a/libavcodec/mpeg12dec.c b/libavcodec/mpeg12dec.c
-index 19ad08d10e..ac9eb64a59 100644
+index d446bdb2b4..316d264d42 100644
 --- a/libavcodec/mpeg12dec.c
 +++ b/libavcodec/mpeg12dec.c
 @@ -820,6 +820,9 @@ static const enum AVPixelFormat mpeg2_hwaccel_pixfmt_list_420[] = {
@@ -104,7 +104,7 @@ index 19ad08d10e..ac9eb64a59 100644
  #endif
      AV_PIX_FMT_YUV420P,
      AV_PIX_FMT_NONE
-@@ -2727,6 +2730,9 @@ const FFCodec ff_mpeg2video_decoder = {
+@@ -2729,6 +2732,9 @@ const FFCodec ff_mpeg2video_decoder = {
  #endif
  #if CONFIG_MPEG2_VIDEOTOOLBOX_HWACCEL
                          HWACCEL_VIDEOTOOLBOX(mpeg2),

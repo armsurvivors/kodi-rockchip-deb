@@ -19,7 +19,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavcodec/v4l2_request_av1.c
 
 diff --git a/configure b/configure
-index c38d5121a3..f8fe8f92dd 100755
+index afa803d36e..ec850b1b12 100755
 --- a/configure
 +++ b/configure
 @@ -3422,6 +3422,8 @@ av1_dxva2_hwaccel_deps="dxva2 DXVA_PicParams_AV1"
@@ -52,10 +52,10 @@ index 3e34805662..d3ffcc0ba1 100644
  OBJS-$(CONFIG_AV1_VDPAU_HWACCEL)          += vdpau_av1.o
  OBJS-$(CONFIG_AV1_VIDEOTOOLBOX_HWACCEL)   += videotoolbox_av1.o
 diff --git a/libavcodec/av1dec.c b/libavcodec/av1dec.c
-index d614c8d68a..c3fa6b1709 100644
+index 63de9e16bc..e80427ab5c 100644
 --- a/libavcodec/av1dec.c
 +++ b/libavcodec/av1dec.c
-@@ -543,6 +543,7 @@ static int get_pixel_format(AVCodecContext *avctx)
+@@ -546,6 +546,7 @@ static int get_pixel_format(AVCodecContext *avctx)
                       CONFIG_AV1_D3D11VA_HWACCEL * 2 + \
                       CONFIG_AV1_D3D12VA_HWACCEL + \
                       CONFIG_AV1_NVDEC_HWACCEL + \
@@ -63,7 +63,7 @@ index d614c8d68a..c3fa6b1709 100644
                       CONFIG_AV1_VAAPI_HWACCEL + \
                       CONFIG_AV1_VDPAU_HWACCEL + \
                       CONFIG_AV1_VIDEOTOOLBOX_HWACCEL + \
-@@ -578,6 +579,9 @@ static int get_pixel_format(AVCodecContext *avctx)
+@@ -581,6 +582,9 @@ static int get_pixel_format(AVCodecContext *avctx)
  #endif
  #if CONFIG_AV1_VULKAN_HWACCEL
          *fmtp++ = AV_PIX_FMT_VULKAN;
@@ -73,7 +73,7 @@ index d614c8d68a..c3fa6b1709 100644
  #endif
          break;
      case AV_PIX_FMT_YUV420P10:
-@@ -605,6 +609,9 @@ static int get_pixel_format(AVCodecContext *avctx)
+@@ -608,6 +612,9 @@ static int get_pixel_format(AVCodecContext *avctx)
  #endif
  #if CONFIG_AV1_VULKAN_HWACCEL
          *fmtp++ = AV_PIX_FMT_VULKAN;
@@ -83,7 +83,7 @@ index d614c8d68a..c3fa6b1709 100644
  #endif
          break;
      case AV_PIX_FMT_YUV420P12:
-@@ -1567,6 +1574,9 @@ const FFCodec ff_av1_decoder = {
+@@ -1569,6 +1576,9 @@ const FFCodec ff_av1_decoder = {
  #if CONFIG_AV1_VULKAN_HWACCEL
          HWACCEL_VULKAN(av1),
  #endif

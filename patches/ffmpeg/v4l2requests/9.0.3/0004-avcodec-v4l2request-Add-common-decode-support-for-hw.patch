@@ -44,7 +44,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  4 files changed, 581 insertions(+), 2 deletions(-)
 
 diff --git a/configure b/configure
-index 443aeff333..00cd25839d 100755
+index e260d787e6..5bcbe15919 100755
 --- a/configure
 +++ b/configure
 @@ -3401,7 +3401,7 @@ dxva2_deps="dxva2api_h DXVA2_ConfigPictureDecode ole32 user32"

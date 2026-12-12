@@ -139,8 +139,8 @@ FROM base AS ffmpeg-v4l2requests
 ARG FFMPEG_BRANCH
 ARG FFMPEG_ID
 ENV FLAVOR="v4l2requests" \
-    FFMPEG_BRANCH="${FFMPEG_BRANCH:-n9.0.2}" \
-    FFMPEG_ID="${FFMPEG_ID:-902v4l2requests}" \
+    FFMPEG_BRANCH="${FFMPEG_BRANCH:-n9.0.3}" \
+    FFMPEG_ID="${FFMPEG_ID:-903v4l2requests}" \
     FFMPEG_DECODERS="h264 hevc vp9 av1 libdav1d h264_v4l2m2m hevc_v4l2m2m vp9_v4l2m2m" \
     KODI_PATCH_SETS="common drmprime-filter mediatek"
 

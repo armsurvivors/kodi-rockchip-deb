@@ -19,7 +19,7 @@ Assisted-by: Claude:claude-opus-5-5
  1 file changed, 7 insertions(+)
 
 diff --git a/libavcodec/av1dec.c b/libavcodec/av1dec.c
-index c3fa6b1709..6a7c773255 100644
+index e80427ab5c..9474727f22 100644
 --- a/libavcodec/av1dec.c
 +++ b/libavcodec/av1dec.c
 @@ -22,6 +22,7 @@
@@ -30,7 +30,7 @@ index c3fa6b1709..6a7c773255 100644
  #include "libavutil/film_grain_params.h"
  #include "libavutil/mastering_display_metadata.h"
  #include "libavutil/mem.h"
-@@ -666,6 +667,12 @@ static int get_pixel_format(AVCodecContext *avctx)
+@@ -669,6 +670,12 @@ static int get_pixel_format(AVCodecContext *avctx)
  
      for (int i = 0; pix_fmts[i] != pix_fmt; i++)
          if (pix_fmts[i] == avctx->pix_fmt) {

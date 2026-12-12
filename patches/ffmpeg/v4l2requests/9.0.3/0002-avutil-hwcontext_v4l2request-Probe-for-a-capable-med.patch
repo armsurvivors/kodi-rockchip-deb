@@ -27,7 +27,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  2 files changed, 517 insertions(+), 5 deletions(-)
 
 diff --git a/configure b/configure
-index efc018d3b8..443aeff333 100755
+index 379f5f54cc..e260d787e6 100755
 --- a/configure
 +++ b/configure
 @@ -2137,6 +2137,7 @@ EXTERNAL_LIBRARY_LIST="

@@ -23,7 +23,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavcodec/v4l2_request_vp8.c
 
 diff --git a/configure b/configure
-index 5375b08a61..f46e70a97a 100755
+index b8228b6d49..e599979084 100755
 --- a/configure
 +++ b/configure
 @@ -3538,6 +3538,8 @@ vc1_vdpau_hwaccel_deps="vdpau"
@@ -316,7 +316,7 @@ index 0000000000..3fb23951df
 +    .caps_internal      = HWACCEL_CAP_ASYNC_SAFE,
 +};
 diff --git a/libavcodec/vp8.c b/libavcodec/vp8.c
-index 970cdac311..5cb328dcd0 100644
+index 9339cd9f54..dc7a5da891 100644
 --- a/libavcodec/vp8.c
 +++ b/libavcodec/vp8.c
 @@ -185,6 +185,9 @@ static enum AVPixelFormat get_pixel_format(VP8Context *s)

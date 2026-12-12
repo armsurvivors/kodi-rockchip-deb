@@ -23,7 +23,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavcodec/v4l2_request_h264.c
 
 diff --git a/configure b/configure
-index 807433b598..3a1ed47de9 100755
+index 53c10a31bc..231216a78b 100755
 --- a/configure
 +++ b/configure
 @@ -3447,6 +3447,8 @@ h264_dxva2_hwaccel_deps="dxva2"
@@ -88,7 +88,7 @@ index ac03e56660..9836aa3a7f 100644
          if (CHROMA444(h)) {
              if (h->avctx->colorspace == AVCOL_SPC_RGB)
 diff --git a/libavcodec/h264dec.c b/libavcodec/h264dec.c
-index ca65df2b84..f49c5ffdef 100644
+index 1f055345c2..d76ca9b833 100644
 --- a/libavcodec/h264dec.c
 +++ b/libavcodec/h264dec.c
 @@ -1145,6 +1145,9 @@ const FFCodec ff_h264_decoder = {

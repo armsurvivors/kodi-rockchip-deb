@@ -26,7 +26,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  create mode 100644 libavcodec/v4l2_request_hevc.c
 
 diff --git a/configure b/configure
-index 3a1ed47de9..5375b08a61 100755
+index 231216a78b..b8228b6d49 100755
 --- a/configure
 +++ b/configure
 @@ -2696,6 +2696,7 @@ TYPES_LIST="
@@ -72,7 +72,7 @@ index 8b82e7b3ce..73ceb9cbc4 100644
  OBJS-$(CONFIG_HEVC_VDPAU_HWACCEL)         += vdpau_hevc.o h265_profile_level.o
  OBJS-$(CONFIG_HEVC_VULKAN_HWACCEL)        += vulkan_decode.o vulkan_hevc.o
 diff --git a/libavcodec/hevc/hevcdec.c b/libavcodec/hevc/hevcdec.c
-index a3be41a41e..8834e068c9 100644
+index 2a32abf703..b471f9ecab 100644
 --- a/libavcodec/hevc/hevcdec.c
 +++ b/libavcodec/hevc/hevcdec.c
 @@ -566,6 +566,7 @@ static enum AVPixelFormat get_format(HEVCContext *s, const HEVCSPS *sps)
@@ -103,7 +103,7 @@ index a3be41a41e..8834e068c9 100644
  #endif
          break;
      case AV_PIX_FMT_YUV444P:
-@@ -4284,6 +4291,9 @@ const FFCodec ff_hevc_decoder = {
+@@ -4297,6 +4304,9 @@ const FFCodec ff_hevc_decoder = {
  #endif
  #if CONFIG_HEVC_VULKAN_HWACCEL
                                 HWACCEL_VULKAN(hevc),

@@ -61,7 +61,7 @@ Signed-off-by: Jernej Skrabec <jernej.skrabec@gmail.com>
  create mode 100644 libavcodec/v4l2_request_vc1.c
 
 diff --git a/configure b/configure
-index f8fe8f92dd..528f069461 100755
+index ec850b1b12..17174936ab 100755
 --- a/configure
 +++ b/configure
 @@ -3534,6 +3534,8 @@ vc1_dxva2_hwaccel_deps="dxva2"
@@ -1792,7 +1792,7 @@ index 0000000000..ac941a7114
 +};
 +#endif
 diff --git a/libavcodec/vc1dec.c b/libavcodec/vc1dec.c
-index 12b1e09415..38ea35384e 100644
+index 6ad4f9cadc..09f51bd013 100644
 --- a/libavcodec/vc1dec.c
 +++ b/libavcodec/vc1dec.c
 @@ -66,6 +66,9 @@ static const enum AVPixelFormat vc1_hwaccel_pixfmt_list_420[] = {
@@ -1805,7 +1805,7 @@ index 12b1e09415..38ea35384e 100644
  #if CONFIG_VC1_VAAPI_HWACCEL
      AV_PIX_FMT_VAAPI,
  #endif
-@@ -1417,6 +1420,9 @@ const FFCodec ff_vc1_decoder = {
+@@ -1423,6 +1426,9 @@ const FFCodec ff_vc1_decoder = {
  #if CONFIG_VC1_NVDEC_HWACCEL
                          HWACCEL_NVDEC(vc1),
  #endif
@@ -1815,7 +1815,7 @@ index 12b1e09415..38ea35384e 100644
  #if CONFIG_VC1_VAAPI_HWACCEL
                          HWACCEL_VAAPI(vc1),
  #endif
-@@ -1456,6 +1462,9 @@ const FFCodec ff_wmv3_decoder = {
+@@ -1462,6 +1468,9 @@ const FFCodec ff_wmv3_decoder = {
  #if CONFIG_WMV3_NVDEC_HWACCEL
                          HWACCEL_NVDEC(wmv3),
  #endif

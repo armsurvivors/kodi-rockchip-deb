@@ -30,7 +30,7 @@ Assisted-by: Claude:claude-opus-5-5
  create mode 100644 libavfilter/vf_scale_v4l2m2m.c
 
 diff --git a/configure b/configure
-index 528f069461..1b30d0406e 100755
+index 17174936ab..60f3713a9c 100755
 --- a/configure
 +++ b/configure
 @@ -4320,6 +4320,7 @@ libvmaf_cuda_filter_deps="libvmaf libvmaf_cuda ffnvcodec"
