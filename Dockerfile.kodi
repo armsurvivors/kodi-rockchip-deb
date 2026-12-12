@@ -110,8 +110,11 @@ ENV FLAVOR="rkmpp" \
     FFMPEG_DECODERS="h264 hevc vp9 av1 libdav1d h264_rkmpp hevc_rkmpp vp9_rkmpp av1_rkmpp" \
     KODI_PATCH_SETS="common"
 
+# MPP: nyanmisaka's jellyfin-mpp rebased onto rockchip-linux/mpp develop (adds RK3539 and newer vdpu384b fixes)
+ARG MPP_REPO="https://github.com/armsurvivors/mpp.git"
+ARG MPP_BRANCH="jellyfin-mpp-develop-port"
 WORKDIR /src
-RUN git -c advice.detachedHead=false clone -b jellyfin-mpp --depth=1 --single-branch https://github.com/nyanmisaka/mpp.git rkmpp && \
+RUN git -c advice.detachedHead=false clone -b "${MPP_BRANCH}" --depth=1 --single-branch "${MPP_REPO}" rkmpp && \
     git -c advice.detachedHead=false clone -b jellyfin-rga --depth=1 --single-branch https://github.com/nyanmisaka/rk-mirrors.git rkrga && \
     git -c advice.detachedHead=false clone -b "${FFMPEG_BRANCH}" --depth=1 --single-branch https://github.com/nyanmisaka/ffmpeg-rockchip.git ffmpeg
 
