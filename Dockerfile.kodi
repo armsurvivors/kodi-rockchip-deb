@@ -345,9 +345,10 @@ apt-get install -y /pkg/*.deb
 CHECK_DEBS
 
 # Now prepare the real output: the .debs for this release and arch.
+# Stable file names (arch, flavor, distro): downloaders use them with releases/latest. Versions are in the .deb metadata.
 WORKDIR /artifacts
-RUN cp -v /pkg/kodi-rockchip-gbm_*.deb kodi-rockchip-gbm_${OS_ARCH}_kodi_${KODI_BRANCH}_ffmpeg_${FFMPEG_ID}_$(lsb_release -c -s).deb && \
-    cp -v /pkg/ffmpeg-kodi-rockchip-gbm_*.deb ffmpeg-kodi-rockchip-gbm_${OS_ARCH}_ffmpeg_${FFMPEG_ID}_$(lsb_release -c -s).deb
+RUN cp -v /pkg/kodi-rockchip-gbm_*.deb kodi-rockchip-gbm_${OS_ARCH}_${FLAVOR}_$(lsb_release -c -s).deb && \
+    cp -v /pkg/ffmpeg-kodi-rockchip-gbm_*.deb ffmpeg-kodi-rockchip-gbm_${OS_ARCH}_${FLAVOR}_$(lsb_release -c -s).deb
 
 # An intermediate stage, which is just the base image + the installed built package.
 # Who wouldn't want to run Kodi in a container?

@@ -83,7 +83,7 @@ jobs:
       - name: Upload deb as artifact ${{ matrix.arch.name }} ${{ matrix.distro.id }}
         uses: actions/upload-artifact@v7
         with:
-          name: deb-${{ matrix.distro.id }}-ffmpeg-${{ matrix.ffmpeg.id }}
+          name: deb-${{ matrix.distro.id }}-${{ matrix.ffmpeg.flavor }}
           path: out/*.deb
 
       # Login to ghcr.io to push the container image
