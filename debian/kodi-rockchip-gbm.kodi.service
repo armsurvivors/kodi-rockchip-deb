@@ -9,7 +9,7 @@ Environment=HOME=/root
 # Skipped if absent (mainline kernel, v4l2requests), so it never fails the unit.
 ExecStartPre=/bin/bash -c 'if [ -w /proc/mpp_service/load_interval ]; then echo 1000 > /proc/mpp_service/load_interval; fi'
 ExecStart=/usr/local/bin/kodi --logging=console --windowing=gbm --audio-backend=alsa
-TimeoutStopSec=5
+TimeoutStopSec=30
 Restart=always
 RestartSec=2
 StartLimitInterval=0
