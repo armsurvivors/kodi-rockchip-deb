@@ -105,8 +105,8 @@ FROM base AS ffmpeg-rkmpp
 ARG FFMPEG_BRANCH
 ARG FFMPEG_ID
 ENV FLAVOR="rkmpp" \
-    FFMPEG_BRANCH="${FFMPEG_BRANCH:-8.1}" \
-    FFMPEG_ID="${FFMPEG_ID:-81rkmpp}" \
+    FFMPEG_BRANCH="${FFMPEG_BRANCH:-9.0}" \
+    FFMPEG_ID="${FFMPEG_ID:-90rkmpp}" \
     FFMPEG_DECODERS="h264 hevc vp9 av1 libdav1d h264_rkmpp hevc_rkmpp vp9_rkmpp av1_rkmpp" \
     KODI_PATCH_SETS="common"
 

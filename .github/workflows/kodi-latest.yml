@@ -40,7 +40,7 @@ jobs:
           - { id: 'forky', image: 'debian:forky' }
           - { id: 'resolute', image: 'ubuntu:resolute' }
         ffmpeg:
-          - { branch: '8.1', id: '81rkmpp', flavor: 'rkmpp', extraTag: 'rkmpp' }
+          - { branch: '9.0', id: '90rkmpp', flavor: 'rkmpp', extraTag: 'rkmpp' }
           - { branch: 'n9.0.3', id: '903v4l2requests', flavor: 'v4l2requests', extraTag: 'v4l2requests' }
         dav1d:
           - { branch: '1.5.5', id: '155' }
