@@ -4,7 +4,7 @@ on:
   schedule:
     # Every tuesday at 01:30 UTC
     - cron: '30 1 * * 2'
-  workflow_dispatch: # https://github.com/armsurvivors/kodi-rockchip-deb/actions/workflows/kodi-vendor-rkmpp-latest.yml
+  workflow_dispatch: # https://github.com/armsurvivors/kodi-rockchip-deb/actions/workflows/kodi-latest.yml
   #push:
   #  branches: [ main ]
 
@@ -23,7 +23,7 @@ jobs:
       - name: Prepare release ID
         id: prep
         run: |
-          echo ::set-output name=created::$(date -u +'%Y%m%d-%H%M')
+          echo "created=$(date -u +'%Y%m%d-%H%M')" >> "$GITHUB_OUTPUT"
     outputs:
       created: ${{ steps.prep.outputs.created }} # refer to as ${{needs.prepare.outputs.created}}
 
