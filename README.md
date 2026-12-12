@@ -3,14 +3,14 @@
 > Kodi (`Piers` 22.x, GBM, GLES) with hardware-accelerated video decoding for Rockchip boards running Armbian. Ships as
 > container images and as `.deb` packages. Versions for mainline (rockchip64-edge) and vendor (rk35xx-vendor) kernels.
 
-`UPDATED: October 2026`
+`UPDATED: December 2026`
 
 There are two completely separate flavors. Pick the one that matches the kernel your board runs:
 
 | Flavor         | Kernel                                             | ffmpeg                                                                                 | HW decode via                                     |
 |----------------|----------------------------------------------------|----------------------------------------------------------------------------------------|---------------------------------------------------|
-| `rkmpp`        | Rockchip vendor/BSP (Armbian `vendor`, `6.1-rkrX`) | [ffmpeg-rockchip](https://github.com/nyanmisaka/ffmpeg-rockchip) `8.1` + rkmpp + rkrga | Rockchip MPP (`/dev/mpp_service`)                 |
-| `v4l2requests` | Mainline (Armbian `rockchip64` `edge`)             | FFmpeg `n9.0.2` + V4L2 Request API patches                                             | V4L2 stateless decoders (`hantro`, `rkvdec`, ...) |
+| `rkmpp`        | Rockchip vendor/BSP (Armbian `vendor`, `6.1-rkrX`) | [ffmpeg-rockchip](https://github.com/nyanmisaka/ffmpeg-rockchip) `9.0` + rkmpp + rkrga | Rockchip MPP (`/dev/mpp_service`)                 |
+| `v4l2requests` | Mainline (Armbian `rockchip64` `edge`)             | FFmpeg `n9.0.3` + V4L2 Request API patches                                             | V4L2 stateless decoders (`hantro`, `rkvdec`, ...) |
 
 Check which kernel you're on with `uname -r`; a `-vendor-rk35xx` / `-rk35xx` style kernel needs `rkmpp`, a
 `-edge-rockchip64` style kernel needs `v4l2requests`. The flavors are not interchangeable: the `rkmpp` build won't
@@ -37,6 +37,11 @@ Understand:
 - For Rockchip rk35xx devices that support rkmpp and rkrga
     - known to work with `rk3588`, `rk3588s`, `rk3576`, `rk3566`, `rk3568`, `rk3528` and `rk3518` with varying levels of
       hw support and stability
+    - `rk3539` (eg. Mekotronics R35): HEVC Main10 4K HDR and AV1 4K60 HDR decode, 4K HDMI output (December 2026)
+- MPP is nyanmisaka's `jellyfin-mpp` rebased onto Rockchip's current MPP `develop`, kept at
+  [armsurvivors/mpp](https://github.com/armsurvivors/mpp) `jellyfin-mpp-develop-port`: it adds `rk3539` and newer
+  `rk3538`/`rk3539` (vdpu384b) decoder fixes
+    - override with the `MPP_REPO` / `MPP_BRANCH` build args
 - Requires either:
     - Armbian rk35xx `vendor` kernel (`6.1-rkr5` or later, with backported Panthor; requires mesa 24.1+) — recommended
     - Armbian rk35xx `legacy` kernel (`5.10-rkr8`, 5.10.290, which requires mali blobs/panfork) — NOT RECOMMENDED NOR
@@ -59,8 +64,8 @@ Understand:
 - Uses the kernel's V4L2 stateless decoders via the V4L2 Request API (`hantro`, `rkvdec`, `rkvdec2`, ...): which codecs
   get hardware decoding depends on your SoC and on what your kernel's drivers support
     - Software fallback for everything else: ffmpeg native h264/hevc/vp9, and `dav1d` for AV1
-- FFmpeg `n9.0.2` with the V4L2 Request API hwaccel patch series (h264, hevc, vp8, vp9, av1, mpeg2, vc1) plus the V4L2
-  m2m deinterlace filter, as carried by LibreELEC (Christian Hewitt's `armsoc-9.0.2` branch)
+- FFmpeg `n9.0.3` with the V4L2 Request API hwaccel patch series (h264, hevc, vp8, vp9, av1, mpeg2, vc1) plus the V4L2
+  m2m deinterlace filter, as carried by LibreELEC (Christian Hewitt's `armsoc-9.0.2` branch, refreshed onto `n9.0.3`)
     - plus MediaTek MT8195/MT8395 (Genio 1200) support: MM21 tiled frames, and a `scale_v4l2m2m` filter that converts
       them with the MDP3 for direct scanout
 - Kodi with LibreELEC's DRMPRIME filter patches, so the deinterlacer can be used with DRM PRIME output
@@ -84,7 +89,7 @@ Understand:
     - May 2026: boogie/reardonia/chewitt at it again, see https://github.com/xbmc/xbmc/pull/27402 -- using plain
       `master` again
     - October 2026: Kodi branched `Piers` (22.x) off `master` (now 23.x alphas); we build from `Piers`
-- `dav1d` `1.5.4` for fast software AV1 decoding
+- `dav1d` `1.5.5` for fast software AV1 decoding
 - FFmpeg built with GnuTLS, so `https://` streams (eg. HLS `.m3u8`) play directly
 - `libdisplay-info` (hard dependency for Kodi GBM)
 - `visualization.shadertoy` and `screensaver.shadertoy` add-ons
@@ -92,6 +97,9 @@ Understand:
   `inputstream.rtmp`, `peripheral.joystick` and `pvr.iptvsimple` (PVR IPTV Simple Client)
 - The [Jellyfin Kodi repository](https://kodi.jellyfin.org/) add-on is preinstalled for convenience
 - LibreELEC keymap patch: the remote's power button shows the shutdown menu
+- Slim packages (December 2026): no headers, pkgconfig, man pages or static libraries (FFmpeg is linked statically
+  into Kodi), and all binaries stripped of debug info, keeping the symbol tables for crashlog backtraces: installed
+  size ~218 MiB, down from ~575 MiB
 
 ## Prepare the board
 
@@ -197,18 +205,22 @@ Required values left empty make Compose fail with a message naming them.
 ## Install: `.deb` packages
 
 Download from the [releases page](https://github.com/armsurvivors/kodi-rockchip-deb/releases) the `.deb` matching both
-your flavor and your distro. Files are named
-`kodi-rockchip-gbm_arm64_kodi_Piers_ffmpeg_<ffmpeg>_<distro>.deb`:
+your flavor and your distro. Files are named `kodi-rockchip-gbm_arm64_<flavor>_<distro>.deb`:
 
-| Flavor         | `trixie`                                                                | `forky`                                | `resolute`                                |
-|----------------|-------------------------------------------------------------------------|----------------------------------------|-------------------------------------------|
-| `rkmpp`        | `kodi-rockchip-gbm_arm64_kodi_Piers_ffmpeg_81rkmpp_trixie.deb`          | `..._ffmpeg_81rkmpp_forky.deb`         | `..._ffmpeg_81rkmpp_resolute.deb`         |
-| `v4l2requests` | `kodi-rockchip-gbm_arm64_kodi_Piers_ffmpeg_902v4l2requests_trixie.deb`  | `..._ffmpeg_902v4l2requests_forky.deb` | `..._ffmpeg_902v4l2requests_resolute.deb` |
+| Flavor         | `trixie`                                          | `forky`                                          | `resolute`                                          |
+|----------------|---------------------------------------------------|--------------------------------------------------|-----------------------------------------------------|
+| `rkmpp`        | `kodi-rockchip-gbm_arm64_rkmpp_trixie.deb`        | `kodi-rockchip-gbm_arm64_rkmpp_forky.deb`        | `kodi-rockchip-gbm_arm64_rkmpp_resolute.deb`        |
+| `v4l2requests` | `kodi-rockchip-gbm_arm64_v4l2requests_trixie.deb` | `kodi-rockchip-gbm_arm64_v4l2requests_forky.deb` | `kodi-rockchip-gbm_arm64_v4l2requests_resolute.deb` |
+
+File names stay the same across releases (since December 2026), so
+`https://github.com/armsurvivors/kodi-rockchip-deb/releases/latest/download/<file>` always gets the newest build. Kodi,
+FFmpeg and the other component versions are in the package version and in `dpkg -s` (see
+[Which build am I running?](#which-build-am-i-running)).
 
 Both flavors install as the same package (`kodi-rockchip-gbm`), so only one can be installed at a time.
 
 The `ffmpeg`/`ffprobe` command line tools are in a separate, optional package,
-`ffmpeg-kodi-rockchip-gbm_arm64_ffmpeg_<ffmpeg>_<distro>.deb`, from the same build. It works with or without Kodi
+`ffmpeg-kodi-rockchip-gbm_arm64_<flavor>_<distro>.deb`, from the same build. It works with or without Kodi
 installed (no dependency either way), for other users of the hardware decoders. It ships private copies of the
 libraries it needs in `/usr/local/lib/ffmpeg-kodi-rockchip-gbm`, so it shares no files with `kodi-rockchip-gbm`.
 Install it with `sudo apt install ./ffmpeg-kodi-rockchip-gbm_*.deb`. The container image includes both.
@@ -233,7 +245,7 @@ Install it with `sudo apt install ./ffmpeg-kodi-rockchip-gbm_*.deb`. The contain
 
 - In Kodi: Settings > System information, the Git: line at the bottom reads
   `<kodi commit date>-<kodi hash>-<flavor>-ffmpeg-<ffmpeg branch>-<distro>-build-<package version>`, e.g.
-  `20260930-1a2b3c4-v4l2requests-ffmpeg-n9.0.2-trixie-build-20261001-1200`; the same string is in the first lines of
+  `20260930-1a2b3c4-v4l2requests-ffmpeg-n9.0.3-trixie-build-20261001-1200`; the same string is in the first lines of
   Kodi's log
     - the Summary page also shows the running kernel version (vendor `-rk35xx` vs mainline `-rockchip64`)
 - `.deb`: `dpkg -s kodi-rockchip-gbm` shows the `Kodi-Rockchip-Flavor`, `Kodi-Rockchip-Build` and
@@ -274,8 +286,8 @@ flowchart TD
     end
 
     subgraph flavors["Flavor stages (only the selected one is built)"]
-        rk["<b>ffmpeg-rkmpp</b><br/>mpp + rga (nyanmisaka)<br/>ffmpeg-rockchip 8.1<br/>--enable-rkmpp --enable-rkrga<br/>KODI_PATCH_SETS=common"]
-        v4["<b>ffmpeg-v4l2requests</b><br/>videodev2.h stateless check<br/>FFmpeg n9.0.2 + V4L2 Request patches<br/>--enable-v4l2_m2m<br/>KODI_PATCH_SETS=common drmprime-filter"]
+        rk["<b>ffmpeg-rkmpp</b><br/>mpp (armsurvivors jellyfin-mpp-develop-port) + rga (nyanmisaka)<br/>ffmpeg-rockchip 9.0<br/>--enable-rkmpp --enable-rkrga<br/>KODI_PATCH_SETS=common"]
+        v4["<b>ffmpeg-v4l2requests</b><br/>videodev2.h stateless check<br/>FFmpeg n9.0.3 + V4L2 Request patches<br/>--enable-v4l2_m2m<br/>KODI_PATCH_SETS=common drmprime-filter"]
     end
 
     sel{"FROM ffmpeg-${FLAVOR}"}
@@ -336,7 +348,7 @@ None of this would exist without the people below. All the hard work is theirs; 
   rkmpp/rkrga integration
 - [nyanmisaka](https://github.com/nyanmisaka) for [ffmpeg-rockchip](https://github.com/nyanmisaka/ffmpeg-rockchip) and
   the `jellyfin-mpp`/`jellyfin-rga` trees of [MPP](https://github.com/nyanmisaka/mpp) and
-  [RGA](https://github.com/nyanmisaka/rk-mirrors)
+  [RGA](https://github.com/nyanmisaka/rk-mirrors); our MPP is a rebase of `jellyfin-mpp` onto Rockchip's `develop`
 - [Joshua Riek](https://github.com/Joshua-Riek) and [amazingfate](https://github.com/amazingfate) for Rockchip/Ubuntu
   packaging and enablement
 - reardonia and [chewitt](https://github.com/chewitt) for pushing the Kodi side upstream again
