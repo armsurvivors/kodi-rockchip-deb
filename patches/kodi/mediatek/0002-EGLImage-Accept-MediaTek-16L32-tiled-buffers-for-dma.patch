@@ -28,7 +28,7 @@ Assisted-by: Claude:claude-opus-5-5
  1 file changed, 22 insertions(+)
 
 diff --git a/xbmc/utils/EGLImage.cpp b/xbmc/utils/EGLImage.cpp
-index 0196a1f929..a6a013e47a 100644
+index c06c0ddee7..7c0fbdcac8 100644
 --- a/xbmc/utils/EGLImage.cpp
 +++ b/xbmc/utils/EGLImage.cpp
 @@ -265,6 +265,28 @@ bool CEGLImage::SupportsFormatAndModifier(uint32_t format, uint64_t modifier)

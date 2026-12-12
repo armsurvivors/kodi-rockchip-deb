@@ -29,7 +29,7 @@ and it may (later) influence the choice of deinterlacers available.
  2 files changed, 364 insertions(+), 63 deletions(-)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index eedae98f89..9f91aeae03 100644
+index 34a9c48254..a4a9a2bd3c 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 @@ -93,12 +93,15 @@ CDVDVideoCodecDRMPRIME::CDVDVideoCodecDRMPRIME(CProcessInfo& processInfo)
@@ -48,10 +48,10 @@ index eedae98f89..9f91aeae03 100644
    avcodec_free_context(&m_pCodecContext);
  }
  
-@@ -393,8 +396,11 @@ bool CDVDVideoCodecDRMPRIME::Open(CDVDStreamInfo& hints, CDVDCodecOptions& optio
+@@ -389,8 +392,11 @@ bool CDVDVideoCodecDRMPRIME::Open(CDVDStreamInfo& hints, CDVDCodecOptions& optio
    }
  
-   UpdateProcessInfo(m_pCodecContext, m_pCodecContext->pix_fmt);
+   UpdateProcessInfo(m_pCodecContext, AV_PIX_FMT_NONE);
 -  m_processInfo.SetVideoDeintMethod("none");
 +  m_processInfo.SetVideoInterlaced(false);
    m_processInfo.SetVideoDAR(hints.aspect);
@@ -61,7 +61,7 @@ index eedae98f89..9f91aeae03 100644
  
    return true;
  }
-@@ -469,6 +475,8 @@ void CDVDVideoCodecDRMPRIME::Reset()
+@@ -466,6 +472,8 @@ void CDVDVideoCodecDRMPRIME::Reset()
      return;
  
    Drain();
@@ -70,7 +70,7 @@ index eedae98f89..9f91aeae03 100644
  
    do
    {
-@@ -516,7 +524,7 @@ void CDVDVideoCodecDRMPRIME::Drain()
+@@ -513,7 +521,7 @@ void CDVDVideoCodecDRMPRIME::Drain()
    av_packet_free(&avpkt);
  }
  
@@ -79,7 +79,7 @@ index eedae98f89..9f91aeae03 100644
  {
    pVideoPicture->iWidth = m_pFrame->width;
    pVideoPicture->iHeight = m_pFrame->height;
-@@ -612,13 +620,252 @@ void CDVDVideoCodecDRMPRIME::SetPictureParams(VideoPicture* pVideoPicture)
+@@ -625,13 +633,252 @@ void CDVDVideoCodecDRMPRIME::SetPictureParams(VideoPicture* pVideoPicture)
                             ? DVD_NOPTS_VALUE
                             : static_cast<double>(pts) * DVD_TIME_BASE / AV_TIME_BASE;
    pVideoPicture->dts = DVD_NOPTS_VALUE;
@@ -334,7 +334,7 @@ index eedae98f89..9f91aeae03 100644
    int ret = av_buffersrc_add_frame(m_pFilterIn, m_pFrame);
    if (ret < 0)
    {
-@@ -634,21 +881,14 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterIn()
+@@ -647,21 +894,14 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterIn()
  
  CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
  {
@@ -360,7 +360,7 @@ index eedae98f89..9f91aeae03 100644
    }
    else if (ret)
    {
-@@ -659,76 +899,129 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
+@@ -672,80 +912,133 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
      return VC_ERROR;
    }
  
@@ -420,13 +420,38 @@ index eedae98f89..9f91aeae03 100644
 +    {
 +      return ret;
      }
--
++  }
+ 
 -    result = ProcessFilterIn();
 -    if (result != VC_PICTURE)
 -      return result;
++  int ret = avcodec_receive_frame(m_pCodecContext, m_pFrame);
++  if (ret == AVERROR(EAGAIN))
++    return VC_BUFFER;
++  else if (ret == AVERROR_EOF)
++  {
++    if (m_codecControlFlags & DVD_CODEC_CTRL_DRAIN)
++    {
++      CLog::Log(LOGDEBUG, "CDVDVideoCodecDRMPRIME::{} - flush buffers", __FUNCTION__);
++      avcodec_flush_buffers(m_pCodecContext);
++      SetCodecControl(m_codecControlFlags & ~DVD_CODEC_CTRL_DRAIN);
++    }
++    return VC_EOF;
++  }
++  else if (ret)
++  {
++    char err[AV_ERROR_MAX_STRING_SIZE] = {};
++    av_strerror(ret, err, AV_ERROR_MAX_STRING_SIZE);
++    CLog::Log(LOGERROR, "CDVDVideoCodecDRMPRIME::{} - receive frame failed: {} ({})",
++              __FUNCTION__, err, ret);
++    return VC_ERROR;
    }
  
--  // ffmpeg's v4l2m2m resizes without re-invoking our GetFormat callback; republish from the frames
+   const auto pixelFormat = static_cast<AVPixelFormat>(m_pFrame->format);
+   if (pixelFormat != m_reportedPixelFormat)
+     UpdateProcessInfo(m_pCodecContext, pixelFormat);
+ 
+-  // v4l2m2m can reconfigure its capture queue without another GetFormat callback.
 -  int piWidth, piHeight;
 -  m_processInfo.GetVideoDimensions(piWidth, piHeight);
 -  if (m_pFrame->width != piWidth || m_pFrame->height != piHeight)
@@ -435,48 +460,12 @@ index eedae98f89..9f91aeae03 100644
 -  SetPictureParams(pVideoPicture);
 -
 -  if (pVideoPicture->videoBuffer)
-+  int ret = avcodec_receive_frame(m_pCodecContext, m_pFrame);
-+  if (ret == AVERROR(EAGAIN))
-+    return VC_BUFFER;
-+  else if (ret == AVERROR_EOF)
++  if (!m_checkedDeinterlace)
    {
 -    pVideoPicture->videoBuffer->Release();
 -    pVideoPicture->videoBuffer = nullptr;
-+    if (m_codecControlFlags & DVD_CODEC_CTRL_DRAIN)
-+    {
-+      CLog::Log(LOGDEBUG, "CDVDVideoCodecDRMPRIME::{} - flush buffers", __FUNCTION__);
-+      avcodec_flush_buffers(m_pCodecContext);
-+      SetCodecControl(m_codecControlFlags & ~DVD_CODEC_CTRL_DRAIN);
-+    }
-+    return VC_EOF;
-   }
--
--  if (IsSupportedHwFormat(static_cast<AVPixelFormat>(m_pFrame->format)))
-+  else if (ret)
-   {
--    CVideoBufferDRMPRIMEFFmpeg* buffer = m_hwVideoBufferPool->Get();
--    buffer->SetPictureParams(*pVideoPicture);
--    buffer->SetRef(m_pFrame);
--    pVideoPicture->videoBuffer = buffer;
-+    char err[AV_ERROR_MAX_STRING_SIZE] = {};
-+    av_strerror(ret, err, AV_ERROR_MAX_STRING_SIZE);
-+    CLog::Log(LOGERROR, "CDVDVideoCodecDRMPRIME::{} - receive frame failed: {} ({})",
-+              __FUNCTION__, err, ret);
-+    return VC_ERROR;
-   }
--  else if (m_pFrame->opaque)
-+
-+  if (!m_checkedDeinterlace)
-   {
--    CVideoBufferDMA* buffer = static_cast<CVideoBufferDMA*>(m_pFrame->opaque);
--    buffer->SetPictureParams(*pVideoPicture);
--    buffer->Acquire();
--    buffer->SyncEnd();
--    buffer->SetDimensions(m_pFrame->width, m_pFrame->height);
 +    FilterTest();
- 
--    pVideoPicture->videoBuffer = buffer;
--    av_frame_unref(m_pFrame);
++
 +    if (!m_deintFilterName.empty())
 +    {
 +      std::list<EINTERLACEMETHOD> methods;
@@ -487,17 +476,17 @@ index eedae98f89..9f91aeae03 100644
 +    m_checkedDeinterlace = true;
    }
  
--  if (!pVideoPicture->videoBuffer)
+-  if (IsSupportedHwFormat(pixelFormat))
 +  if (!m_processInfo.GetVideoInterlaced() && (m_pFrame->flags & AV_FRAME_FLAG_INTERLACED) != 0)
 +    m_processInfo.SetVideoInterlaced(true);
 +
 +  std::string filterChain = GetFilterChain((m_pFrame->flags & AV_FRAME_FLAG_INTERLACED) != 0);
 +  if (!filterChain.empty())
    {
--    CLog::Log(LOGERROR, "CDVDVideoCodecDRMPRIME::{} - videoBuffer:nullptr format:{}", __FUNCTION__,
--              av_get_pix_fmt_name(static_cast<AVPixelFormat>(m_pFrame->format)));
--    av_frame_unref(m_pFrame);
--    return VC_ERROR;
+-    CVideoBufferDRMPRIMEFFmpeg* buffer = m_hwVideoBufferPool->Get();
+-    buffer->SetPictureParams(*pVideoPicture);
+-    buffer->SetRef(m_pFrame);
+-    pVideoPicture->videoBuffer = buffer;
 +    bool reopenFilter = false;
 +    if (m_filters != filterChain)
 +      reopenFilter = true;
@@ -520,28 +509,43 @@ index eedae98f89..9f91aeae03 100644
 +        return VC_NONE;
 +    }
    }
+-  else if (m_pFrame->opaque)
 +  else
-+  {
+   {
+-    CVideoBufferDMA* buffer = static_cast<CVideoBufferDMA*>(m_pFrame->opaque);
+-    buffer->SetPictureParams(*pVideoPicture);
+-    buffer->Acquire();
+-    buffer->SyncEnd();
+-    buffer->SetDimensions(m_pFrame->width, m_pFrame->height);
+-
+-    pVideoPicture->videoBuffer = buffer;
+-    av_frame_unref(m_pFrame);
 +    m_filters.clear();
 +    FilterClose();
-+  }
-+
-+  // ffmpeg's v4l2m2m resizes without re-invoking our GetFormat callback; republish from the frames
+   }
+ 
+-  if (!pVideoPicture->videoBuffer)
+-  {
+-    CLog::Log(LOGERROR, "CDVDVideoCodecDRMPRIME::{} - videoBuffer:nullptr format:{}", __FUNCTION__,
+-              av_get_pix_fmt_name(static_cast<AVPixelFormat>(m_pFrame->format)));
+-    av_frame_unref(m_pFrame);
++  // v4l2m2m can reconfigure its capture queue without another GetFormat callback.
 +  int piWidth, piHeight;
 +  m_processInfo.GetVideoDimensions(piWidth, piHeight);
 +  if (m_pFrame->width != piWidth || m_pFrame->height != piHeight)
 +    m_processInfo.SetVideoDimensions(m_pFrame->width, m_pFrame->height);
 +
 +  if (!SetPictureParams(pVideoPicture))
-+    return VC_ERROR;
+     return VC_ERROR;
+-  }
  
    return VC_PICTURE;
  }
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
-index a4522124ea..585bba258b 100644
+index 6d7a605ea5..90a923769f 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
-@@ -41,19 +41,27 @@ public:
+@@ -41,20 +41,28 @@ public:
  
  protected:
    void Drain();
@@ -566,10 +570,11 @@ index a4522124ea..585bba258b 100644
 +  bool m_checkedDeinterlace = false;
    AVCodecContext* m_pCodecContext = nullptr;
    AVFrame* m_pFrame = nullptr;
+   AVPixelFormat m_reportedPixelFormat = AV_PIX_FMT_NONE;
 +  AVFrame* m_pFilterFrame = nullptr;
    AVFilterGraph* m_pFilterGraph = nullptr;
    AVFilterContext* m_pFilterIn = nullptr;
    AVFilterContext* m_pFilterOut = nullptr;
 -- 
-2.55.0
+2.56.1
 

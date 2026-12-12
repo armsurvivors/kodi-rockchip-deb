@@ -22,7 +22,7 @@ Assisted-by: Claude:claude-opus-5-5
  6 files changed, 21 insertions(+), 6 deletions(-)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodec.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodec.h
-index 08933a0c10..79ce556b9c 100644
+index 3d400a266d..eb0fecaf8b 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodec.h
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodec.h
 @@ -253,7 +253,7 @@ public:
@@ -35,10 +35,10 @@ index 08933a0c10..79ce556b9c 100644
  protected:
    CProcessInfo &m_processInfo;
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index eca7452cdc..790dd40f02 100644
+index 859481d755..f25483b512 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-@@ -904,7 +904,7 @@ bool CDVDVideoCodecDRMPRIME::FilterOpen(const std::string& filters, bool test)
+@@ -902,7 +902,7 @@ bool CDVDVideoCodecDRMPRIME::FilterOpen(const std::string& filters, bool test)
    return true;
  }
  
@@ -47,7 +47,7 @@ index eca7452cdc..790dd40f02 100644
  {
    m_filters.clear();
    m_deintFilterName.clear();
-@@ -915,8 +915,12 @@ void CDVDVideoCodecDRMPRIME::Reopen()
+@@ -913,8 +913,12 @@ void CDVDVideoCodecDRMPRIME::Reopen()
    avcodec_free_context(&m_pCodecContext);
  
    if (!Open(m_hints, m_options))
@@ -61,7 +61,7 @@ index eca7452cdc..790dd40f02 100644
  
  void CDVDVideoCodecDRMPRIME::FilterClose()
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
-index 2265ebf126..44ea601fd7 100644
+index 5220b54135..fbce5c6d49 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 @@ -39,7 +39,7 @@ public:
@@ -74,10 +74,10 @@ index 2265ebf126..44ea601fd7 100644
  protected:
    void Drain();
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecFFmpeg.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecFFmpeg.cpp
-index 34ba54ec42..875a91c9cb 100644
+index 8dd62fbe18..e6401db0b7 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecFFmpeg.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecFFmpeg.cpp
-@@ -995,13 +995,15 @@ void CDVDVideoCodecFFmpeg::Reset()
+@@ -1005,13 +1005,15 @@ void CDVDVideoCodecFFmpeg::Reset()
    m_dropCtrl.Reset(false);
  }
  

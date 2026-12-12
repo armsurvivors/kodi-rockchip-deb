@@ -28,7 +28,7 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 71 insertions(+)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index fa51ed7f8c..8d0435530e 100644
+index a4a9a2bd3c..c0a01c28de 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 @@ -19,19 +19,25 @@
@@ -57,7 +57,7 @@ index fa51ed7f8c..8d0435530e 100644
  #include <libavutil/imgutils.h>
  #include <libavutil/opt.h>
  #include <libavutil/pixdesc.h>
-@@ -921,6 +927,62 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
+@@ -918,6 +924,62 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
    return VC_PICTURE;
  }
  
@@ -120,7 +120,7 @@ index fa51ed7f8c..8d0435530e 100644
  std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
  {
    // ask codec to do deinterlacing if possible
-@@ -937,6 +999,14 @@ std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
+@@ -934,6 +996,14 @@ std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
    if (mInt != VS_INTERLACEMETHOD_NONE && interlaced && !m_deintFilterName.empty())
      filterChain += m_deintFilterName;
  
@@ -136,7 +136,7 @@ index fa51ed7f8c..8d0435530e 100644
  }
  
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
-index 585bba258b..7b1b819a5b 100644
+index 90a923769f..4164a361bf 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 @@ -51,6 +51,7 @@ protected:

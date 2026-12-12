@@ -10,15 +10,19 @@ not pick the hardware format in GetFormat once forced to software.
 
 Assisted-by: Claude:claude-opus-5-5
 ---
- .../DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp | 24 +++++++++++++++++--
- 1 file changed, 22 insertions(+), 2 deletions(-)
+ .../DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp | 25 +++++++++++++++++--
+ 1 file changed, 23 insertions(+), 2 deletions(-)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index 0492d8b4a0..eca7452cdc 100644
+index 54c3f050f8..859481d755 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-@@ -258,11 +258,13 @@ static const AVCodec* FindDecoder(CDVDStreamInfo& hints)
- enum AVPixelFormat CDVDVideoCodecDRMPRIME::GetFormat(struct AVCodecContext* avctx,
+@@ -255,12 +255,15 @@ static const AVCodec* FindDecoder(CDVDStreamInfo& hints)
+   return nullptr;
+ }
+ 
+-enum AVPixelFormat CDVDVideoCodecDRMPRIME::GetFormat(struct AVCodecContext*,
++enum AVPixelFormat CDVDVideoCodecDRMPRIME::GetFormat(struct AVCodecContext* avctx,
                                                       const enum AVPixelFormat* fmt)
  {
 +  CDVDVideoCodecDRMPRIME* ctx = static_cast<CDVDVideoCodecDRMPRIME*>(avctx->opaque);
@@ -28,12 +32,10 @@ index 0492d8b4a0..eca7452cdc 100644
    {
 -    if (IsSupportedHwFormat(fmt[n]) || IsSupportedSwFormat(fmt[n]))
 +    if ((!software && IsSupportedHwFormat(fmt[n])) || IsSupportedSwFormat(fmt[n]))
-     {
--      CDVDVideoCodecDRMPRIME* ctx = static_cast<CDVDVideoCodecDRMPRIME*>(avctx->opaque);
-       ctx->UpdateProcessInfo(avctx, fmt[n]);
        return fmt[n];
-     }
-@@ -1118,6 +1120,24 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
+   }
+ 
+@@ -1119,6 +1122,24 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
    if (!m_processInfo.GetVideoInterlaced() && (m_pFrame->flags & AV_FRAME_FLAG_INTERLACED) != 0)
      m_processInfo.SetVideoInterlaced(true);
  

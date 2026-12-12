@@ -17,10 +17,10 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 57 insertions(+), 2 deletions(-)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index 790dd40f02..0fa960a62c 100644
+index f25483b512..cbd712200e 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-@@ -562,6 +562,59 @@ void CDVDVideoCodecDRMPRIME::Drain()
+@@ -560,6 +560,59 @@ void CDVDVideoCodecDRMPRIME::Drain()
    av_packet_free(&avpkt);
  }
  
@@ -80,7 +80,7 @@ index 790dd40f02..0fa960a62c 100644
  bool CDVDVideoCodecDRMPRIME::SetPictureParams(VideoPicture* pVideoPicture)
  {
    pVideoPicture->iWidth = m_pFrame->width;
-@@ -1131,10 +1184,11 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
+@@ -1133,10 +1186,11 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
      const uint64_t modifier = descriptor && descriptor->nb_objects > 0
                                    ? descriptor->objects[0].format_modifier
                                    : DRM_FORMAT_MOD_LINEAR;
@@ -95,7 +95,7 @@ index 790dd40f02..0fa960a62c 100644
                  __FUNCTION__);
        m_hints.codecOptions |= CODEC_FORCE_SOFTWARE;
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
-index 44ea601fd7..02e7518e1d 100644
+index fbce5c6d49..ce4ce8e0ba 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h
 @@ -44,6 +44,7 @@ public:
