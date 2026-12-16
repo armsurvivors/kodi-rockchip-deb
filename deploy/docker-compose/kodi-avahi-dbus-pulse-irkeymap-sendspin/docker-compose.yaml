@@ -151,6 +151,30 @@ services:
       - run-pulse:/run/pulse
       - sendspin-config:/root/.config/sendspin
 
+  # HDMI CEC + ARC: TV audio (ARC) -> PulseAudio -> the speakers, TV remote volume, and Kodi's CEC duties
+  # (TV wake/switch, standby after the screensaver, keys). Turn Kodi's own CEC off (Settings > System > Input >
+  # Peripherals > CEC adapter > Enabled), and Kodi's display sleep/DPMS too: ARC dies with the HDMI PHY.
+  kodi-cec-arc-pulse:
+    <<: *common
+    container_name: kodi-rockchip-cec-arc-pulse
+    image: ${KCAP_IMAGE:-ghcr.io/armsurvivors/kodi-rockchip-deb/kodi-cec-arc-pulse:trixie-latest}
+    depends_on:
+      pulse: { condition: service_healthy }
+    environment:
+      <<: *common-env
+      KCAP_HDMI_PORT: ${KCAP_HDMI_PORT:-auto}
+      KCAP_OSD_NAME: ${KCAP_OSD_NAME:-Kodi}
+      KCAP_SINK: ${KCAP_SINK:-}
+      KCAP_LOOPBACK_LATENCY_MS: ${KCAP_LOOPBACK_LATENCY_MS:-60}
+      KCAP_STANDBY_AFTER_SCREENSAVER_MIN: ${KCAP_STANDBY_AFTER_SCREENSAVER_MIN:-0}
+      KCAP_STANDBY_ONLY_IF_ACTIVE_SOURCE: ${KCAP_STANDBY_ONLY_IF_ACTIVE_SOURCE:-true}
+      KCAP_LOG_LEVEL: ${KCAP_LOG_LEVEL:-INFO}
+    volumes:
+      - /dev:/dev
+      - run-pulse:/run/pulse
+      # TV-remote volume of the ARC stream, kept across container re-creation (reset on reboot)
+      - /run/kodi-cec-arc-pulse:/run/kodi-cec-arc-pulse
+
 configs:
 
   pulse-client-conf:

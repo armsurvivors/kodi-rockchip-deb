@@ -175,6 +175,12 @@ Optional, from the same repo, for the bits the `.deb` would otherwise set up on 
 - `ghcr.io/armsurvivors/kodi-rockchip-deb/sendspin:<distro>-latest`:
   [Sendspin](https://github.com/Sendspin/sendspin-python-cli) multi-room audio daemon (plays via the PulseAudio
   container); always the latest sendspin release from PyPI at build time
+- `ghcr.io/armsurvivors/kodi-rockchip-deb/kodi-cec-arc-pulse:<distro>-latest`: HDMI CEC + ARC daemon for the
+  Rockchip vendor kernel: the TV's own audio (apps, other inputs) comes back over HDMI ARC and plays through the
+  PulseAudio container's speakers, with the TV remote's volume keys; it also replaces Kodi's own CEC (TV wake and
+  input switch, TV standby after the screensaver, remote keys). Needs the vendor 6.1 kernel with the HDMI ARC
+  patches and a board DT opt-in; turn Kodi's CEC and display sleep off. See
+  [`kodi-cec-arc-pulse/README.md`](kodi-cec-arc-pulse/README.md)
 
 Run them the same way (`--privileged --network host --volume /dev:/dev --volume /run:/run`).
 
@@ -190,7 +196,8 @@ you can pin a specific build instead of following `-latest`.
 Ready-made stacks under [`deploy/docker-compose/`](deploy/docker-compose):
 
 - `kodi`: just Kodi, using the host's dbus/avahi-daemon, ALSA and/or system-wide PulseAudio, and default IR keymap
-- `kodi-pulse-irkeymap-sendspin`: adds PulseAudio, a custom IR keymap and Sendspin; uses the host's dbus/avahi-daemon
+- `kodi-pulse-irkeymap-sendspin`: adds PulseAudio, a custom IR keymap, Sendspin and kodi-cec-arc-pulse; uses the
+  host's dbus/avahi-daemon
 - `kodi-avahi-dbus-pulse-irkeymap-sendspin`: same, but brings its own dbus/avahi-daemon
 
 In the chosen directory:

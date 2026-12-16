@@ -1,0 +1,46 @@
+# kodi-cec-arc-pulse: HDMI CEC + ARC daemon, companion to the kodi-rockchip-gbm container.
+# - owns the HDMI port's /dev/cecN (Playback + Audio System), does the ARC handshake with the TV;
+# - while ARC is up, loads a PulseAudio ARC source + loopback (TV audio -> the speakers' sink) and drives
+#   that stream's volume from the TV remote;
+# - replaces Kodi's own CEC through Kodi's JSON-RPC (TV wake / input switch, standby after the screensaver, keys).
+# Source: kodi-cec-arc-pulse/ in this repo, installed as a uv tool. Configuration: KCAP_* env vars (see its README).
+# Needs the Rockchip vendor 6.1 kernel with the HDMI ARC patches + DT opt-in (rockchiphdmi<N>ar ALSA card).
+# Independent from the main Dockerfile.
+ARG BASE_IMAGE="debian:trixie"
+FROM ${BASE_IMAGE} AS kodi-cec-arc-pulse
+
+ENV DEBIAN_FRONTEND=noninteractive
+# libpulse0: pulsectl's backend. pulseaudio-utils (pactl), alsa-utils (arecord/amixer) and v4l-utils
+# (cec-ctl) are for debugging from inside the container: never run cec-follower next to the daemon.
+RUN apt-get -y update && apt-get -y dist-upgrade && \
+    apt-get -y install --no-install-recommends \
+      ca-certificates libpulse0 pulseaudio-utils alsa-utils v4l-utils && \
+    rm -rf /var/lib/apt/lists/*
+
+# uv: Astral's Python package/tool manager, straight from the official image.
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+ENV UV_TOOL_BIN_DIR=/usr/local/bin \
+    UV_TOOL_DIR=/opt/uv/tools \
+    UV_PYTHON_INSTALL_DIR=/opt/uv/python \
+    PYTHONUNBUFFERED=1
+
+COPY kodi-cec-arc-pulse /src/kodi-cec-arc-pulse
+
+# Unit tests first (no hardware needed: fake CEC bus, fake PulseAudio, fake Kodi), then the tool install.
+RUN cd /src/kodi-cec-arc-pulse && \
+    uv run --python 3.13 --group dev pytest -q && \
+    rm -rf .venv && \
+    uv tool install --python 3.13 /src/kodi-cec-arc-pulse && \
+    uv tool list && \
+    kodi-cec-arc-pulse --help >/dev/null
+
+ARG PACKAGE_VERSION="dev"
+LABEL org.opencontainers.image.title="kodi-cec-arc-pulse" \
+      org.opencontainers.image.description="HDMI CEC + ARC daemon (TV audio via PulseAudio, Kodi's CEC duties), companion to kodi-rockchip-gbm" \
+      org.opencontainers.image.version="${PACKAGE_VERSION}"
+
+# Needs: --privileged (or /dev/cecN + /dev/snd), --network host (Kodi JSON-RPC on 127.0.0.1:9090),
+# /dev:/dev, and the PulseAudio socket dir (/run/pulse, or /run:/run). Kodi's own CEC must be off.
+#   nerdctl run -d --privileged --network host -v /dev:/dev -v /run:/run <image>
+ENTRYPOINT ["kodi-cec-arc-pulse"]

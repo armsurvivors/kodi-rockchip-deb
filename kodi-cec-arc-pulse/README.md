@@ -15,6 +15,25 @@ HDMI CEC + ARC daemon for Kodi on Rockchip RK3588 boards (vendor 6.1 kernel with
   - TV remote keys sent to Kodi's CEC address → Kodi, as IR-remote buttons (`R1` keymap, like Kodi's own CEC);
   - player state → CEC deck status.
 
+## Requirements and setup
+
+- **Kernel:** Rockchip vendor 6.1 (Armbian `vendor`) with the HDMI ARC patches (HDPTX PHY sideband in ARC mode,
+  GRF routing to SPDIF_RX, spdifrx S24_LE fix) and the board's DT opt-in: `rockchip,hdmi-arc` on the hdmi +
+  hdptxphy nodes, `spdif_rx<N>` enabled and an ARC sound card named `rockchip-hdmi<N>-arc` (ALSA id
+  `rockchiphdmi<N>ar`). Tested: Mixtile Blade 3 (HDMI TX0), Seeed reComputer RK3588 (HDMI TX1). Legacy ARC only, no eARC.
+- **Kodi:**
+  - **Turn Kodi's own CEC off**: Settings > System > Input > Peripherals > CEC adapter > Enabled. The daemon
+    holds the CEC adapter exclusively; Kodi's libcec would fail with EBUSY (or drive another HDMI port's adapter).
+    The setting lives in `userdata/peripheral_data/cec__dev_cec<N>.xml` (`<setting id="enabled" .../>`).
+  - **Kodi display sleep / DPMS must be OFF** (Settings > System > Power saving > Put display to sleep when idle:
+    Off). ARC lives in the HDMI PHY: when Kodi switches the HDMI output off, ARC audio stops. Use a (black)
+    screensaver instead; `KCAP_STANDBY_AFTER_SCREENSAVER_MIN` turns the TV off over CEC.
+  - "Allow remote control from applications on this system" on (JSON-RPC TCP 9090).
+- **TV:** CEC on; sound output **ARC** (on "auto" some TVs never send ARC audio); audio format **PCM** (only
+  2ch LPCM is announced and captured). The TV's audio delay setting helps lip-sync (the loopback adds ~55 ms).
+- **PulseAudio:** the companion PulseAudio container (system mode); the daemon loads the ARC source and the
+  loopback itself (no `module-udev-detect` needed).
+
 ## Run (development)
 
 ```
