@@ -99,6 +99,8 @@ class Core:
         self.audio = audio or AudioControl()
         self.st = State(volume=cfg.volume_initial)
         self.on_active_source_changed: list[Callable[[], None]] = []
+        self.on_arc_changed: list[Callable[[str], None]] = []
+        self.on_tv_power_changed: list[Callable[[int], None]] = []
         self.on_user_key: Callable[[int, bool], None] | None = None  # phase 3: (ui_code, pressed)
         self._tasks: set[asyncio.Task] = set()
         self._tv_power_seen = asyncio.Event()
@@ -136,7 +138,7 @@ class Core:
         st.la_playback = next((la for la, t in las if t == u.CEC_LOG_ADDR_TYPE_PLAYBACK), None)
         st.la_audio = next((la for la, t in las if t == u.CEC_LOG_ADDR_TYPE_AUDIOSYSTEM), None)
         if pa_changed:
-            st.arc = "idle"
+            self._set_arc("idle")
         log.info("configured: %s", st.summary())
         self._spawn(self.startup_sequence())
 
@@ -146,7 +148,7 @@ class Core:
         st.la_playback = st.la_audio = None
         if st.arc != "idle":
             log.info("ARC: %s -> idle (adapter unconfigured, HPD low?)", st.arc)
-        st.arc = "idle"
+        self._set_arc("idle")
         log.info("unconfigured: %s", st.summary())
 
     async def startup_sequence(self) -> None:
@@ -176,7 +178,8 @@ class Core:
 
     async def initiate_arc(self, why: str) -> None:
         log.info("ARC: initiating (%s)", why)
-        self.st.arc = "initiating"
+        if self.st.arc != "initiated":  # a re-request while up must not bounce the loopback
+            self._set_arc("initiating")
         await self.send(Msg(self.st.la_audio, self.cfg.tv_la, c.INITIATE_ARC))
 
     # --- receive -------------------------------------------------------------
@@ -187,9 +190,19 @@ class Core:
 
     def _set_tv_power(self, p: int) -> None:
         self._tv_power_seen.set()
-        if p != self.st.tv_power:
+        changed = p != self.st.tv_power
+        if changed:
             log.info("TV power: %s -> %s", c.POWER_NAMES.get(self.st.tv_power, "?"), c.POWER_NAMES.get(p, p))
         self.st.tv_power = p
+        if changed:
+            for cb in self.on_tv_power_changed:
+                cb(p)
+
+    def _set_arc(self, state: str) -> None:
+        old, self.st.arc = self.st.arc, state
+        if old != state:
+            for cb in self.on_arc_changed:
+                cb(state)
 
     def _set_active(self, pa: int | None, why: str) -> None:
         old = self.st.active_pa
@@ -267,18 +280,18 @@ class Core:
         if me != self.st.la_audio or m.initiator != self.cfg.tv_la:
             return False
         log.info("ARC: terminating (TV requested it)")
-        self.st.arc = "terminating"
+        self._set_arc("terminating")
         await self.send(Msg(me, m.initiator, c.TERMINATE_ARC))
 
     async def _h_report_arc_initiated(self, m, me):
         if self.st.arc != "initiated":
             log.info("ARC: initiated")
-        self.st.arc = "initiated"
+        self._set_arc("initiated")
 
     async def _h_report_arc_terminated(self, m, me):
         if self.st.arc != "terminated":
             log.info("ARC: terminated")
-        self.st.arc = "terminated"
+        self._set_arc("terminated")
 
     # System Audio Control
 

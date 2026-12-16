@@ -12,6 +12,7 @@ from .cec_adapter import CecAdapter, LostMsgs, StateChange
 from .cec_msgs import Msg, pa_str
 from .config import Config
 from .core import Core
+from .audio import ArcAudio
 from .portsel import Port, SelectionError, list_ports, select_port
 
 log = logging.getLogger("main")
@@ -68,6 +69,7 @@ async def wait_for_port(cfg: Config, stop: asyncio.Event) -> Port | None:
 async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
     log.info("using %s", port)
     adap = CecAdapter(port.cec_device)
+    arc_audio: ArcAudio | None = None
     try:
         caps = adap.caps()
         log.info("adapter %s: driver %s, name %s, %d LAs, caps 0x%x", port.cec_device, caps.driver.decode(),
@@ -92,7 +94,16 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
         if cfg.enable_arc:
             wanted.add(u.CEC_LOG_ADDR_TYPE_AUDIOSYSTEM)
         reclaim_at: float | None = None
-        core = Core(cfg, adap.transmit)
+        if cfg.enable_arc and cfg.enable_pulse and not cfg.dry_run:
+            arc_audio = ArcAudio(cfg, port.arc_card)
+        core = Core(cfg, adap.transmit, arc_audio)
+        if arc_audio:
+            core.st.volume = arc_audio.initial_volume()
+            core.on_arc_changed.append(arc_audio.on_arc)
+            core.on_tv_power_changed.append(arc_audio.on_tv_power)
+            arc_audio.start()
+        elif cfg.enable_arc:
+            log.info("PulseAudio part off (%s)", "dry run" if cfg.dry_run else "KCAP_ENABLE_PULSE=false")
         queue: asyncio.Queue = asyncio.Queue()
         adap.start_reader(asyncio.get_running_loop(), queue)
         last_cfg = None
@@ -157,6 +168,8 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
             elif isinstance(item, LostMsgs):
                 log.warning("kernel dropped %d CEC messages (we were too slow)", item.count)
     finally:
+        if arc_audio:
+            await arc_audio.close()
         log.info("releasing %s", port.cec_device)
         adap.close(clear=True)  # LAs are claimed in dry-run too: always release them
 

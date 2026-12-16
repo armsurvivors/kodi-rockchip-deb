@@ -4,10 +4,12 @@ HDMI CEC + ARC daemon for Kodi on Rockchip RK3588 boards (vendor 6.1 kernel with
 
 - Owns the HDMI port's CEC adapter (`/dev/cecN`, exclusive) as Playback + Audio System.
 - Does the HDMI ARC handshake with the TV, answers System Audio Mode, reports LPCM 2ch only.
-- TV remote volume/mute keys drive the ARC audio level.
+- While ARC is up: loads a PulseAudio ARC source (`module-alsa-source`, S24_LE 48 kHz) + `module-loopback` to the speakers' sink; unloads them on ARC termination / TV standby.
+- TV remote volume/mute keys drive only that loopback stream (cubic, like pavucontrol); the TV shows "<OSD name> +/-/mute".
+- Mutes the loopback while Kodi is the TV's active source (the TV echoes Kodi's own audio back over ARC).
 - Port auto-selection: the CEC adapter and the ARC ALSA card (`rockchiphdmi<N>ar`) of the one HDMI TX port with a sink connected.
 
-Work in progress: PulseAudio loopback and the Kodi JSON-RPC side come next.
+Work in progress: the Kodi JSON-RPC side (TV wake/standby, remote keys) comes next.
 
 ## Run (development)
 
@@ -35,6 +37,13 @@ Never run `cec-follower` or broadcast System Audio Mode by hand next to it.
 | `KCAP_VOLUME_STEP` | `2` | volume % per TV remote key press |
 | `KCAP_VOLUME_INITIAL` | `50` | start volume |
 | `KCAP_MUTE_WHEN_ACTIVE_SOURCE` | `true` | mute TV audio while Kodi is on screen (the TV echoes Kodi's audio back over ARC) |
+| `KCAP_ENABLE_PULSE` | `true` | ARC source + loopback in PulseAudio |
+| `KCAP_PULSE_SERVER` | `unix:/run/pulse/native` | PulseAudio server |
+| `KCAP_ARC_SOURCE_NAME` | `tv_arc` | PA source name for the ARC capture |
+| `KCAP_SINK` | default sink | PA sink for the TV audio |
+| `KCAP_LOOPBACK_LATENCY_MS` | `60` | `module-loopback` latency |
+| `KCAP_LOOPBACK_DELAY_MS` | `1000` | wait after ARC is initiated before loading |
+| `KCAP_STATE_FILE` | `/run/kodi-cec-arc-pulse/state.json` | volume persistence (`""` = off) |
 | `KCAP_INITIATE_ARC_ON_START` | `true` | start ARC at daemon start when the TV is already on |
 | `KCAP_DRY_RUN` | `false` | claim LAs, log what would be sent, transmit nothing |
 | `KCAP_LOG_LEVEL` | `INFO` | |

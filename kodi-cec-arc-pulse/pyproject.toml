@@ -5,7 +5,9 @@ description = "HDMI CEC + ARC daemon for Kodi on Rockchip: TV audio over ARC int
 readme = "README.md"
 license = "GPL-2.0-or-later"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pulsectl>=24.12.0",
+]
 
 [project.scripts]
 kodi-cec-arc-pulse = "kodi_cec_arc_pulse.main:main"

@@ -35,6 +35,14 @@ class Config:
     volume_step: int = 2
     volume_initial: int = 50
     mute_when_active_source: bool = True
+    # PulseAudio (ARC source + loopback; only while ARC is up)
+    enable_pulse: bool = True
+    pulse_server: str = "unix:/run/pulse/native"
+    arc_source_name: str = "tv_arc"
+    sink: str = ""  # PA sink name; "" = the server's default sink
+    loopback_latency_ms: int = 60
+    loopback_delay_ms: int = 1000  # after REPORT_ARC_INITIATED, before loading
+    state_file: str = "/run/kodi-cec-arc-pulse/state.json"  # volume persistence; "" = off
     # Behaviour
     initiate_arc_on_start: bool = True  # send INITIATE_ARC at start/reconnect when the TV is on
     dry_run: bool = False
@@ -70,6 +78,8 @@ class Config:
             raise ValueError("KCAP_ENABLE_ARC and KCAP_ENABLE_PLAYBACK are both off: nothing to do")
         if not 0 <= self.volume_initial <= 100:
             raise ValueError("KCAP_VOLUME_INITIAL must be 0-100")
+        if not 10 <= self.loopback_latency_ms <= 2000:
+            raise ValueError("KCAP_LOOPBACK_LATENCY_MS must be 10-2000")
         if not 1 <= self.volume_step <= 50:
             raise ValueError("KCAP_VOLUME_STEP must be 1-50")
 
