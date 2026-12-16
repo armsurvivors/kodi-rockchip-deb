@@ -237,3 +237,43 @@ def test_config_parse():
     cfg = Config.from_env({"KCAP_HDMI_PORT": "1", "KCAP_VENDOR_ID": "0x001234", "KCAP_DRY_RUN": "true",
                            "KCAP_VOLUME_STEP": "5"})
     assert (cfg.hdmi_port, cfg.vendor_id, cfg.dry_run, cfg.volume_step) == ("1", 0x1234, True, 5)
+
+
+def test_tv_power_on_clears_standby_mute_and_ignores_toggle():
+    core, bus, audio = make()
+    core.st.tv_power = c.POWER_ON
+    # standby sequence: the TV mutes us, then goes to standby
+    run(core.handle(Msg(0, 5, c.USER_CONTROL_PRESSED, bytes([c.UI_MUTE]))))
+    assert core.st.user_mute
+    run(core.handle(Msg(0, 15, c.STANDBY)))
+    assert core.st.tv_power == c.POWER_STANDBY and core.st.user_mute
+    # power-on (seen via its power status)
+    run(core.handle(Msg(0, 4, c.REPORT_POWER_STATUS, bytes([c.POWER_ON]))))
+    assert not core.st.user_mute and audio.calls[-1][1] is False
+    # its usual post-power-on mute toggle is ignored, but answered with our status
+    bus.sent.clear()
+    run(core.handle(Msg(0, 5, c.USER_CONTROL_PRESSED, bytes([c.UI_MUTE]))))
+    assert not core.st.user_mute
+    assert sent_ops(bus) == [(5, 0, c.REPORT_AUDIO_STATUS, bytes([core.st.volume]))]
+    # volume keys still work in the window
+    run(core.handle(Msg(0, 5, c.USER_CONTROL_PRESSED, bytes([c.UI_VOLUME_UP]))))
+    assert core.st.volume == 52
+
+
+def test_arc_request_while_standby_means_power_on():
+    core, bus, _ = make()
+    core.st.tv_power = c.POWER_STANDBY
+    core.st.user_mute = True
+    run(core.handle(Msg(0, 5, c.REQUEST_ARC_INITIATION)))
+    assert core.st.tv_power == c.POWER_ON and not core.st.user_mute
+
+
+def test_mute_window_expires(monkeypatch):
+    import kodi_cec_arc_pulse.core as coremod
+    core, bus, _ = make()
+    core.st.tv_power = c.POWER_STANDBY
+    run(core.handle(Msg(0, 4, c.REPORT_POWER_STATUS, bytes([c.POWER_ON]))))
+    t = coremod.time.monotonic()
+    monkeypatch.setattr(coremod.time, "monotonic", lambda: t + coremod.MUTE_IGNORE_AFTER_POWER_ON_S + 1)
+    run(core.handle(Msg(0, 5, c.USER_CONTROL_PRESSED, bytes([c.UI_MUTE]))))
+    assert core.st.user_mute

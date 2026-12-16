@@ -46,6 +46,11 @@ NO_ABORT = {
 }
 
 TV_POWER_REPLY_S = 1.5
+# The TCL/MediaTek TV mutes the audio system right before its standby, and at power-on asks the audio status
+# and toggles mute again to undo it. If that power-on exchange is lost (eg. our LAs weren't claimed yet), the
+# ARC audio stays muted. So at standby->on we clear the mute ourselves and ignore the TV's mute toggles for a
+# few seconds (2026-12-16, user's choice).
+MUTE_IGNORE_AFTER_POWER_ON_S = 10.0
 SAM_TOGGLE_WINDOW_S = 60
 SAM_TOGGLE_WARN = 6
 
@@ -106,6 +111,7 @@ class Core:
         self.on_user_key: Callable[[int, bool], None] | None = None  # phase 3: (ui_code, pressed)
         self._tasks: set[asyncio.Task] = set()
         self._tv_power_seen = asyncio.Event()
+        self._mute_ignore_until = 0.0
 
     # --- transmit (dry-run aware) ------------------------------------------------
 
@@ -192,10 +198,17 @@ class Core:
 
     def _set_tv_power(self, p: int) -> None:
         self._tv_power_seen.set()
-        changed = p != self.st.tv_power
+        old = self.st.tv_power
+        changed = p != old
         if changed:
-            log.info("TV power: %s -> %s", c.POWER_NAMES.get(self.st.tv_power, "?"), c.POWER_NAMES.get(p, p))
+            log.info("TV power: %s -> %s", c.POWER_NAMES.get(old, "?"), c.POWER_NAMES.get(p, p))
         self.st.tv_power = p
+        if old in (c.POWER_STANDBY, c.POWER_TO_STANDBY) and p in (c.POWER_ON, c.POWER_TO_ON):
+            self._mute_ignore_until = time.monotonic() + MUTE_IGNORE_AFTER_POWER_ON_S
+            if self.st.user_mute:
+                log.info("TV powered on: clearing the mute it set before its standby")
+                self.st.user_mute = False
+                self.apply_audio()
         if changed:
             for cb in self.on_tv_power_changed:
                 cb(p)
@@ -279,8 +292,8 @@ class Core:
     async def _h_request_arc_initiation(self, m, me):
         if me != self.st.la_audio or m.initiator != self.cfg.tv_la:
             return False
-        if self.st.tv_power is None:
-            self._set_tv_power(c.POWER_ON)  # it talks to us: it's on
+        if self.st.tv_power != c.POWER_ON:
+            self._set_tv_power(c.POWER_ON)  # it asks for ARC: it's on
         await self.initiate_arc("TV requested it")
 
     async def _h_request_arc_termination(self, m, me):
@@ -307,6 +320,8 @@ class Core:
             return False
         pa = m.pa_operand()
         on = pa is not None and pa != u.CEC_PHYS_ADDR_INVALID
+        if on and m.initiator == self.cfg.tv_la and self.st.tv_power == c.POWER_STANDBY:
+            self._set_tv_power(c.POWER_ON)  # it asks for system audio: it's on
         self._sam_set(on)
         log.info("System Audio Mode: %s (answering %s's request)", "on" if on else "off", c.LA_NAMES[m.initiator])
         await self.send(c.set_system_audio_mode(me, on))
@@ -349,6 +364,10 @@ class Core:
         if me == self.st.la_audio and ui in (c.UI_VOLUME_UP, c.UI_VOLUME_DOWN, c.UI_MUTE, c.UI_MUTE_FUNCTION,
                                              c.UI_RESTORE_VOLUME_FUNCTION):
             st = self.st
+            if ui in (c.UI_MUTE, c.UI_MUTE_FUNCTION) and time.monotonic() < self._mute_ignore_until:
+                log.info("ignoring the TV's mute toggle right after its power-on (we stay unmuted)")
+                await self.report_audio_status(m.initiator)
+                return
             if ui == c.UI_VOLUME_UP:
                 st.volume = min(100, st.volume + self.cfg.volume_step)
                 st.user_mute = False

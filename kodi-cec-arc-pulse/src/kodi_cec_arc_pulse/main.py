@@ -11,6 +11,7 @@ from . import cec_uapi as u
 from .cec_adapter import CecAdapter, LostMsgs, StateChange
 from .cec_msgs import Msg, pa_str
 from .config import Config
+from .claimwatch import ClaimWatchdog
 from .core import Core
 from .audio import ArcAudio
 from .duties import KodiDuties
@@ -19,7 +20,8 @@ from .portsel import Port, SelectionError, list_ports, select_port
 log = logging.getLogger("main")
 
 RESCAN_S = 5  # port (re)selection poll interval while waiting for a sink
-LA_RETRY_S = 60  # re-claim interval while one of our logical addresses is taken by another device
+SELF_CHECK_S = 60  # re-read PA + LAs from the adapter, in case a state-change event was missed
+TICK_S = 1.0
 
 
 def read_pa(dev: str) -> int | None:
@@ -95,7 +97,7 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
             wanted.add(u.CEC_LOG_ADDR_TYPE_PLAYBACK)
         if cfg.enable_arc:
             wanted.add(u.CEC_LOG_ADDR_TYPE_AUDIOSYSTEM)
-        reclaim_at: float | None = None
+        watchdog = ClaimWatchdog(wanted)
         if cfg.enable_arc and cfg.enable_pulse and not cfg.dry_run:
             arc_audio = ArcAudio(cfg, port.arc_card)
         core = Core(cfg, adap.transmit, arc_audio)
@@ -114,22 +116,38 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
         last_cfg = None
         lost_since: float | None = None
         loop = asyncio.get_running_loop()
+        next_self_check = loop.time() + SELF_CHECK_S
+        next_rescan = 0.0
+        type_names = {u.CEC_LOG_ADDR_TYPE_AUDIOSYSTEM: "Audio System (LA 5)", u.CEC_LOG_ADDR_TYPE_PLAYBACK: "Playback"}
+
+        def read_las():
+            la = adap.log_addrs()
+            return [(la.log_addr[i], la.log_addr_type[i]) for i in range(la.num_log_addrs)
+                    if la.log_addr[i] != u.CEC_LOG_ADDR_INVALID]
 
         while not stop.is_set():
             get = asyncio.ensure_future(queue.get())
             stopper = asyncio.ensure_future(stop.wait())
-            done, _ = await asyncio.wait({get, stopper}, timeout=RESCAN_S, return_when=asyncio.FIRST_COMPLETED)
+            done, _ = await asyncio.wait({get, stopper}, timeout=TICK_S, return_when=asyncio.FIRST_COMPLETED)
             stopper.cancel()
             if get not in done:
                 get.cancel()
-                if reclaim_at is not None and loop.time() >= reclaim_at:
-                    log.info("re-claiming logical addresses")
-                    reclaim_at = None
+                now = loop.time()
+                if now >= next_self_check:
+                    next_self_check = now + SELF_CHECK_S
+                    pa = adap.phys_addr()
+                    watchdog.on_state(pa != u.CEC_PHYS_ADDR_INVALID, {t for _la, t in read_las()}, now)
+                if watchdog.due(now):
+                    names = ", ".join(type_names[t] for t in sorted(watchdog.missing))
+                    log.warning("no %s on a valid PA (the kernel gave up claiming: a timed-out poll during a TV "
+                                "power-on, or another device holds it): re-claiming, attempt %d",
+                                names, watchdog.attempts)
                     last_cfg = None
                     claim()
                 # Auto mode: our sink went away for a while and another port has one now -> move.
-                if lost_since is not None and cfg.hdmi_port == "auto" and not cfg.cec_device:
-                    if loop.time() - lost_since > RESCAN_S:
+                if lost_since is not None and cfg.hdmi_port == "auto" and not cfg.cec_device and now >= next_rescan:
+                    next_rescan = now + RESCAN_S
+                    if now - lost_since > RESCAN_S:
                         others = [p for p in list_ports(get_pa=read_pa)
                                   if p.cec_device != port.cec_device and p.phys_addr not in (None, 0xFFFF)
                                   and (p.arc_card or not cfg.enable_arc)]
@@ -143,9 +161,9 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
             if isinstance(item, Msg):
                 await core.handle(item)
             elif isinstance(item, StateChange):
-                la = adap.log_addrs()
-                las = [(la.log_addr[i], la.log_addr_type[i]) for i in range(la.num_log_addrs)
-                       if la.log_addr[i] != u.CEC_LOG_ADDR_INVALID]
+                las = read_las()
+                pa_valid = item.phys_addr != u.CEC_PHYS_ADDR_INVALID
+                watchdog.on_state(pa_valid, {t for _la, t in las}, loop.time())
                 log.info("state change: pa %s, la mask 0x%04x%s, claimed %s", pa_str(item.phys_addr),
                          item.log_addr_mask, " (initial)" if item.initial else "", las or "none")
                 configured = item.phys_addr != u.CEC_PHYS_ADDR_INVALID and las and item.log_addr_mask
@@ -155,16 +173,10 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
                 last_cfg = key
                 if configured:
                     lost_since = None
-                    missing = wanted - {t for _la, t in las}
-                    if missing:
-                        names = ", ".join("Audio System (LA 5)" if t == u.CEC_LOG_ADDR_TYPE_AUDIOSYSTEM
-                                          else "Playback" for t in sorted(missing))
+                    if watchdog.missing:
                         log.error("could not claim %s: another device on the bus holds it (a second audio "
-                                  "system, or a leftover cec-ctl configuration on another HDMI device). "
-                                  "Retrying in %ds", names, LA_RETRY_S)
-                        reclaim_at = loop.time() + LA_RETRY_S
-                    else:
-                        reclaim_at = None
+                                  "system, or a leftover cec-ctl configuration on another HDMI device); "
+                                  "will retry", ", ".join(type_names[t] for t in sorted(watchdog.missing)))
                     core.on_configured(item.phys_addr, las)
                 else:
                     if item.phys_addr == u.CEC_PHYS_ADDR_INVALID:
