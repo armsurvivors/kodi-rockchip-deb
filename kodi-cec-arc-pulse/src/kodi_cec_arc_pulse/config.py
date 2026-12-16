@@ -1,0 +1,83 @@
+"""Configuration: environment variables only (KCAP_* = Kodi-Cec-Arc-Pulse)."""
+
+import os
+from dataclasses import dataclass, fields
+
+
+def _bool(v: str) -> bool:
+    s = v.strip().lower()
+    if s in ("1", "true", "yes", "on"):
+        return True
+    if s in ("0", "false", "no", "off", ""):
+        return False
+    raise ValueError(f"not a boolean: {v!r}")
+
+
+def _int(v: str) -> int:
+    return int(v, 0)
+
+
+@dataclass
+class Config:
+    # Port / device selection
+    hdmi_port: str = "auto"  # auto | 0 | 1 ...
+    cec_device: str = ""  # explicit /dev/cecN, overrides hdmi_port
+    arc_alsa_card: str = ""  # explicit ALSA card id, eg. rockchiphdmi1ar
+    # CEC identity
+    osd_name: str = "Kodi"
+    vendor_id: int = 0x000C03
+    cec_version: str = "2.0"
+    tv_la: int = 0
+    # Feature switches
+    enable_arc: bool = True  # Audio System LA + ARC (+ loopback in phase 2)
+    enable_playback: bool = True  # Playback LA + Kodi duties
+    # Audio state (phase 2 wires it to PulseAudio)
+    volume_step: int = 2
+    volume_initial: int = 50
+    mute_when_active_source: bool = True
+    # Behaviour
+    initiate_arc_on_start: bool = True  # send INITIATE_ARC at start/reconnect when the TV is on
+    dry_run: bool = False
+    log_level: str = "INFO"
+
+    @classmethod
+    def from_env(cls, env: dict[str, str] | None = None) -> "Config":
+        env = os.environ if env is None else env
+        cfg = cls()
+        for f in fields(cls):
+            key = "KCAP_" + f.name.upper()
+            if key not in env:
+                continue
+            raw = env[key]
+            if f.type is bool or f.type == "bool":
+                val = _bool(raw)
+            elif f.type is int or f.type == "int":
+                val = _int(raw)
+            else:
+                val = raw.strip()
+            setattr(cfg, f.name, val)
+        cfg.validate()
+        return cfg
+
+    def validate(self) -> None:
+        if len(self.osd_name.encode("ascii")) > 14:
+            raise ValueError("KCAP_OSD_NAME: at most 14 ASCII characters")
+        if self.cec_version not in ("1.4", "2.0"):
+            raise ValueError("KCAP_CEC_VERSION must be 1.4 or 2.0")
+        if self.hdmi_port != "auto" and not self.hdmi_port.isdigit():
+            raise ValueError("KCAP_HDMI_PORT must be auto or a port number")
+        if not (self.enable_arc or self.enable_playback):
+            raise ValueError("KCAP_ENABLE_ARC and KCAP_ENABLE_PLAYBACK are both off: nothing to do")
+        if not 0 <= self.volume_initial <= 100:
+            raise ValueError("KCAP_VOLUME_INITIAL must be 0-100")
+        if not 1 <= self.volume_step <= 50:
+            raise ValueError("KCAP_VOLUME_STEP must be 1-50")
+
+    def as_log_lines(self) -> list[str]:
+        out = []
+        for f in fields(self):
+            v = getattr(self, f.name)
+            if f.name == "vendor_id":
+                v = f"0x{v:06x}"
+            out.append(f"KCAP_{f.name.upper()}={v}")
+        return out
