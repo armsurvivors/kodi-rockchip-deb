@@ -14,10 +14,10 @@ Assisted-by: Claude:claude-opus-5-5
  1 file changed, 23 insertions(+), 2 deletions(-)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index 54c3f050f8..859481d755 100644
+index 05b63508a1..6014113816 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-@@ -255,12 +255,15 @@ static const AVCodec* FindDecoder(CDVDStreamInfo& hints)
+@@ -259,12 +259,15 @@ static const AVCodec* FindDecoder(CDVDStreamInfo& hints)
    return nullptr;
  }
  
@@ -35,7 +35,7 @@ index 54c3f050f8..859481d755 100644
        return fmt[n];
    }
  
-@@ -1119,6 +1122,24 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
+@@ -1123,6 +1126,24 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
    if (!m_processInfo.GetVideoInterlaced() && (m_pFrame->flags & AV_FRAME_FLAG_INTERLACED) != 0)
      m_processInfo.SetVideoInterlaced(true);
  

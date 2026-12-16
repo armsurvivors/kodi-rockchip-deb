@@ -28,15 +28,16 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 71 insertions(+)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index a4a9a2bd3c..c0a01c28de 100644
+index 43435ed43c..55b86df59c 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-@@ -19,19 +19,25 @@
+@@ -19,20 +19,26 @@
  #include "settings/lib/Setting.h"
  #include "threads/SingleLock.h"
  #include "utils/CPUInfo.h"
 +#include "utils/DRMHelpers.h"
  #include "utils/StringUtils.h"
+ #include "utils/SystemInfo.h"
  #include "utils/log.h"
 +#include "windowing/GraphicContext.h"
 +#include "windowing/WinSystem.h"
@@ -57,7 +58,7 @@ index a4a9a2bd3c..c0a01c28de 100644
  #include <libavutil/imgutils.h>
  #include <libavutil/opt.h>
  #include <libavutil/pixdesc.h>
-@@ -918,6 +924,62 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
+@@ -922,6 +928,62 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::ProcessFilterOut()
    return VC_PICTURE;
  }
  
@@ -120,7 +121,7 @@ index a4a9a2bd3c..c0a01c28de 100644
  std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
  {
    // ask codec to do deinterlacing if possible
-@@ -934,6 +996,14 @@ std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
+@@ -938,6 +1000,14 @@ std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
    if (mInt != VS_INTERLACEMETHOD_NONE && interlaced && !m_deintFilterName.empty())
      filterChain += m_deintFilterName;
  

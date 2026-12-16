@@ -36,10 +36,10 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 92 insertions(+), 24 deletions(-)
 
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-index c0a01c28de..54c3f050f8 100644
+index 55b86df59c..05b63508a1 100644
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.cpp
-@@ -168,8 +168,46 @@ static bool IsSupportedHwFormat(const enum AVPixelFormat fmt)
+@@ -172,8 +172,46 @@ static bool IsSupportedHwFormat(const enum AVPixelFormat fmt)
  
  static bool IsSupportedSwFormat(const enum AVPixelFormat fmt)
  {
@@ -88,7 +88,7 @@ index c0a01c28de..54c3f050f8 100644
  }
  
  static const AVCodecHWConfig* FindHWConfig(const AVCodec* codec)
-@@ -246,24 +284,9 @@ int CDVDVideoCodecDRMPRIME::GetBuffer(struct AVCodecContext* avctx, AVFrame* fra
+@@ -250,24 +288,9 @@ int CDVDVideoCodecDRMPRIME::GetBuffer(struct AVCodecContext* avctx, AVFrame* fra
  
      AlignedSize(avctx, width, height);
  
@@ -116,7 +116,7 @@ index c0a01c28de..54c3f050f8 100644
  
      CDVDVideoCodecDRMPRIME* ctx = static_cast<CDVDVideoCodecDRMPRIME*>(avctx->opaque);
      // no lock: ffmpeg serializes get_buffer2 even with frame threading, and the codec's
-@@ -312,8 +335,15 @@ bool CDVDVideoCodecDRMPRIME::Open(CDVDStreamInfo& hints, CDVDCodecOptions& optio
+@@ -316,8 +339,15 @@ bool CDVDVideoCodecDRMPRIME::Open(CDVDStreamInfo& hints, CDVDCodecOptions& optio
      return false;
  
    m_hints = hints;
@@ -133,7 +133,7 @@ index c0a01c28de..54c3f050f8 100644
    if (pConfig && (pConfig->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX))
    {
      const char* type = av_hwdevice_get_type_name(pConfig->device_type);
-@@ -869,6 +899,21 @@ bool CDVDVideoCodecDRMPRIME::FilterOpen(const std::string& filters, bool test)
+@@ -873,6 +903,21 @@ bool CDVDVideoCodecDRMPRIME::FilterOpen(const std::string& filters, bool test)
    return true;
  }
  
@@ -155,7 +155,7 @@ index c0a01c28de..54c3f050f8 100644
  void CDVDVideoCodecDRMPRIME::FilterClose()
  {
    m_processInfo.SetVideoDeintMethod("none");
-@@ -955,6 +1000,8 @@ std::string CDVDVideoCodecDRMPRIME::GetConvertFilter()
+@@ -959,6 +1004,8 @@ std::string CDVDVideoCodecDRMPRIME::GetConvertFilter()
    return {};
  #endif
  
@@ -164,7 +164,7 @@ index c0a01c28de..54c3f050f8 100644
    // UYVY because the MediaTek planes take packed YUV and RGB, but not NV12
    std::string filter = "scale_v4l2m2m=format=uyvy";
  
-@@ -982,6 +1029,8 @@ std::string CDVDVideoCodecDRMPRIME::GetConvertFilter()
+@@ -986,6 +1033,8 @@ std::string CDVDVideoCodecDRMPRIME::GetConvertFilter()
  
  std::string CDVDVideoCodecDRMPRIME::GetFilterChain(bool interlaced)
  {
@@ -173,7 +173,7 @@ index c0a01c28de..54c3f050f8 100644
    // ask codec to do deinterlacing if possible
    EINTERLACEMETHOD mInt = m_processInfo.GetVideoSettings().m_InterlaceMethod;
    std::string filterChain;
-@@ -1089,11 +1138,26 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
+@@ -1093,11 +1142,26 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
          FilterClose();
      }
  
