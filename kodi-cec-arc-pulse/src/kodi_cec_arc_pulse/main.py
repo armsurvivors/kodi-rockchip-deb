@@ -13,6 +13,7 @@ from .cec_msgs import Msg, pa_str
 from .config import Config
 from .core import Core
 from .audio import ArcAudio
+from .duties import KodiDuties
 from .portsel import Port, SelectionError, list_ports, select_port
 
 log = logging.getLogger("main")
@@ -70,6 +71,7 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
     log.info("using %s", port)
     adap = CecAdapter(port.cec_device)
     arc_audio: ArcAudio | None = None
+    duties: KodiDuties | None = None
     try:
         caps = adap.caps()
         log.info("adapter %s: driver %s, name %s, %d LAs, caps 0x%x", port.cec_device, caps.driver.decode(),
@@ -104,6 +106,9 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
             arc_audio.start()
         elif cfg.enable_arc:
             log.info("PulseAudio part off (%s)", "dry run" if cfg.dry_run else "KCAP_ENABLE_PULSE=false")
+        if cfg.enable_playback and cfg.enable_kodi:
+            duties = KodiDuties(cfg, core)
+            duties.start()
         queue: asyncio.Queue = asyncio.Queue()
         adap.start_reader(asyncio.get_running_loop(), queue)
         last_cfg = None
@@ -168,6 +173,8 @@ async def run_port(cfg: Config, port: Port, stop: asyncio.Event) -> None:
             elif isinstance(item, LostMsgs):
                 log.warning("kernel dropped %d CEC messages (we were too slow)", item.count)
     finally:
+        if duties:
+            await duties.close()
         if arc_audio:
             await arc_audio.close()
         log.info("releasing %s", port.cec_device)

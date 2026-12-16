@@ -73,6 +73,7 @@ class State:
     sam: bool = False
     volume: int = 50
     user_mute: bool = False
+    deck: int = c.DECK_INFO_STOP
     sam_changes: deque = field(default_factory=lambda: deque(maxlen=64))
 
     @property
@@ -101,6 +102,7 @@ class Core:
         self.on_active_source_changed: list[Callable[[], None]] = []
         self.on_arc_changed: list[Callable[[str], None]] = []
         self.on_tv_power_changed: list[Callable[[int], None]] = []
+        self.on_routed_to_us: list[Callable[[], None]] = []  # the TV selected our input
         self.on_user_key: Callable[[int, bool], None] | None = None  # phase 3: (ui_code, pressed)
         self._tasks: set[asyncio.Task] = set()
         self._tv_power_seen = asyncio.Event()
@@ -212,6 +214,11 @@ class Core:
                      pa_str(pa) if pa is not None else "?", why, " = us" if self.st.we_are_active else "")
             self.apply_audio()
             for cb in self.on_active_source_changed:
+                cb()
+
+    def _tv_routed(self, pa: int, m: Msg) -> None:
+        if m.initiator == self.cfg.tv_la and pa == self.st.phys_addr:
+            for cb in self.on_routed_to_us:
                 cb()
 
     def apply_audio(self) -> None:
@@ -378,17 +385,20 @@ class Core:
         pa = m.pa_operand(2)
         if pa is not None:
             self._set_active(pa, "ROUTING_CHANGE")
+            self._tv_routed(pa, m)
 
     async def _h_routing_information(self, m, me):
         pa = m.pa_operand()
         if pa is not None:
             self._set_active(pa, "ROUTING_INFORMATION")
+            self._tv_routed(pa, m)
 
     async def _h_set_stream_path(self, m, me):
         pa = m.pa_operand()
         if pa is None:
             return
         self._set_active(pa, "SET_STREAM_PATH")
+        self._tv_routed(pa, m)
         if pa == self.st.phys_addr and self.st.la_playback is not None:
             await self.send(c.active_source(self.st.la_playback, self.st.phys_addr))
 
@@ -401,7 +411,7 @@ class Core:
     async def _h_give_deck_status(self, m, me):
         if me != self.st.la_playback:
             return False
-        await self.send(c.reply_to(m, me, c.DECK_STATUS, bytes([c.DECK_INFO_STOP])))
+        await self.send(c.reply_to(m, me, c.DECK_STATUS, bytes([self.st.deck])))
 
     async def _h_menu_request(self, m, me):
         if me != self.st.la_playback:

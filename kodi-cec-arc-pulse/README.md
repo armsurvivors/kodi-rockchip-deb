@@ -9,7 +9,11 @@ HDMI CEC + ARC daemon for Kodi on Rockchip RK3588 boards (vendor 6.1 kernel with
 - Mutes the loopback while Kodi is the TV's active source (the TV echoes Kodi's own audio back over ARC).
 - Port auto-selection: the CEC adapter and the ARC ALSA card (`rockchiphdmi<N>ar`) of the one HDMI TX port with a sink connected.
 
-Work in progress: the Kodi JSON-RPC side (TV wake/standby, remote keys) comes next.
+- Replaces Kodi's own CEC (switch it off in Kodi) through Kodi's JSON-RPC (raw TCP :9090):
+  - Kodi wakes (screensaver/DPMS off, wake, Kodi restart) → TV on + Active Source, repeated until the TV confirms it switched to us;
+  - screensaver on for N minutes → TV standby (optionally only while the TV shows Kodi);
+  - TV remote keys sent to Kodi's CEC address → Kodi, as IR-remote buttons (`R1` keymap, like Kodi's own CEC);
+  - player state → CEC deck status.
 
 ## Run (development)
 
@@ -44,6 +48,16 @@ Never run `cec-follower` or broadcast System Audio Mode by hand next to it.
 | `KCAP_LOOPBACK_LATENCY_MS` | `60` | `module-loopback` latency |
 | `KCAP_LOOPBACK_DELAY_MS` | `1000` | wait after ARC is initiated before loading |
 | `KCAP_STATE_FILE` | `/run/kodi-cec-arc-pulse/state.json` | volume persistence (`""` = off) |
+| `KCAP_ENABLE_KODI` | `true` | Kodi JSON-RPC + the CEC duties below |
+| `KCAP_KODI_HOST` / `KCAP_KODI_PORT` | `127.0.0.1` / `9090` | Kodi JSON-RPC raw TCP ("Allow remote control from applications" on) |
+| `KCAP_WAKE_TV_ON_KODI_WAKE` | `true` | screensaver/DPMS off or wake → TV on + switch to us |
+| `KCAP_WAKE_TV_ON_KODI_START` | `true` | same when Kodi (re)starts while the daemon runs (not at daemon start) |
+| `KCAP_ACTIVE_SOURCE_RETRIES` | `5` | Active Source attempts until the TV confirms |
+| `KCAP_ACTIVE_SOURCE_RETRY_DELAY_S` | `3` | wait for the TV's confirmation per attempt |
+| `KCAP_TV_POWERON_TIMEOUT_S` | `20` | wait for the TV to report "on" after Image View On |
+| `KCAP_STANDBY_AFTER_SCREENSAVER_MIN` | `0` | TV standby after N min of screensaver; `0` = never |
+| `KCAP_STANDBY_ONLY_IF_ACTIVE_SOURCE` | `true` | only standby the TV when it shows Kodi |
+| `KCAP_FORWARD_KEYS` | `true` | TV remote → Kodi |
 | `KCAP_INITIATE_ARC_ON_START` | `true` | start ARC at daemon start when the TV is already on |
 | `KCAP_DRY_RUN` | `false` | claim LAs, log what would be sent, transmit nothing |
 | `KCAP_LOG_LEVEL` | `INFO` | |

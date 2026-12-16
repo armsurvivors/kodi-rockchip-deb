@@ -43,6 +43,18 @@ class Config:
     loopback_latency_ms: int = 60
     loopback_delay_ms: int = 1000  # after REPORT_ARC_INITIATED, before loading
     state_file: str = "/run/kodi-cec-arc-pulse/state.json"  # volume persistence; "" = off
+    # Kodi (JSON-RPC raw TCP) and its CEC duties
+    enable_kodi: bool = True
+    kodi_host: str = "127.0.0.1"
+    kodi_port: int = 9090
+    wake_tv_on_kodi_wake: bool = True  # screensaver/DPMS off, System.OnWake -> TV on + our input
+    wake_tv_on_kodi_start: bool = True  # same when Kodi (re)starts while the daemon runs
+    active_source_retries: int = 5
+    active_source_retry_delay_s: int = 3
+    tv_poweron_timeout_s: int = 20
+    standby_after_screensaver_min: int = 0  # 0 = never put the TV to standby
+    standby_only_if_active_source: bool = True
+    forward_keys: bool = True  # TV remote keys to our Playback LA -> Kodi
     # Behaviour
     initiate_arc_on_start: bool = True  # send INITIATE_ARC at start/reconnect when the TV is on
     dry_run: bool = False
@@ -80,6 +92,10 @@ class Config:
             raise ValueError("KCAP_VOLUME_INITIAL must be 0-100")
         if not 10 <= self.loopback_latency_ms <= 2000:
             raise ValueError("KCAP_LOOPBACK_LATENCY_MS must be 10-2000")
+        if not 1 <= self.active_source_retries <= 20:
+            raise ValueError("KCAP_ACTIVE_SOURCE_RETRIES must be 1-20")
+        if self.standby_after_screensaver_min < 0:
+            raise ValueError("KCAP_STANDBY_AFTER_SCREENSAVER_MIN must be >= 0")
         if not 1 <= self.volume_step <= 50:
             raise ValueError("KCAP_VOLUME_STEP must be 1-50")
 
